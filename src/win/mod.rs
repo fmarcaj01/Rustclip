@@ -125,8 +125,9 @@ fn register_keys(cfg: &Config) -> String {
     for (id, key) in [(1, &cfg.tecla_clip), (2, &cfg.tecla_marcar_juego), (3, &cfg.tecla_sesion)] {
         unsafe {
             let _ = UnregisterHotKey(None, id);
+            // Los botones del ratón no se pueden registrar como atajo: los lee key_poll.
             let done = config::parse_key(key).is_ok_and(|(mods, vk)| {
-                RegisterHotKey(None, id, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, vk).is_ok()
+                (4..=6).contains(&vk) || RegisterHotKey(None, id, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, vk).is_ok()
             });
             if !done {
                 error = format!("La tecla {key} la usa otro programa; cámbiala en Ajustes");

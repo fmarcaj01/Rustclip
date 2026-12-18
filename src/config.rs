@@ -200,7 +200,7 @@ fn parse_key_inner(text: &str, bare: bool) -> Result<(u32, u32), String> {
     let single = k.len() == 1 && k.chars().all(|c| c.is_ascii_alphanumeric());
     let vk = if single {
         k.as_bytes()[0] as u32
-    } else if let Some(n) = number("F").filter(|n| (1..=24).contains(n) && *n != 12) {
+    } else if let Some(n) = number("F").filter(|n| (1..=24).contains(n)) {
         0x70 + n - 1
     } else if let Some(n) = number("NUM").filter(|n| *n <= 9) {
         0x60 + n
@@ -214,6 +214,27 @@ fn parse_key_inner(text: &str, bare: bool) -> Result<(u32, u32), String> {
             "DELETE" => 0x2E,
             "PAUSE" => 0x13,
             "SCROLLLOCK" => 0x91,
+            "PRINTSCREEN" => 0x2C,
+            "CAPSLOCK" => 0x14,
+            "NUMLOCK" => 0x90,
+            "TAB" => 0x09,
+            "BACKSPACE" => 0x08,
+            "SPACE" => 0x20,
+            "ENTER" => 0x0D,
+            "UP" => 0x26,
+            "DOWN" => 0x28,
+            "LEFT" => 0x25,
+            "RIGHT" => 0x27,
+            // Teclado numérico
+            "NUMPLUS" => 0x6B,
+            "NUMMINUS" => 0x6D,
+            "NUMMUL" => 0x6A,
+            "NUMDIV" => 0x6F,
+            "NUMDOT" => 0x6E,
+            // Ratón: botón central y laterales (atrás / adelante). Solo se leen con el teclado en vivo.
+            "MOUSE3" => 0x04,
+            "MOUSE4" => 0x05,
+            "MOUSE5" => 0x06,
             _ => return Err(format!("tecla no admitida: {k}")),
         }
     };
@@ -231,7 +252,14 @@ mod tests {
         assert_eq!(parse_key("F8"), Ok((0, 0x77)));
         assert_eq!(parse_key("Ctrl+Shift+K"), Ok((6, 'K' as u32)));
         assert!(parse_key("K").is_err());
-        assert!(parse_key("F12").is_err());
+        assert_eq!(parse_key("F12"), Ok((0, 0x7B)));
+        assert_eq!(parse_key("NumPlus"), Ok((0, 0x6B)));
+        assert_eq!(parse_key("Ctrl+Num5"), Ok((2, 0x65)));
+        assert_eq!(parse_key_any("Mouse4"), Ok((0, 5)));
+        assert_eq!(parse_key("Mouse5"), Ok((0, 6)));
+        for k in ["Home", "End", "Insert", "Delete", "PageUp", "PageDown", "Up", "NumMinus", "NumMul", "NumDiv", "NumDot", "PrintScreen"] {
+            assert!(parse_key(k).is_ok(), "{k}");
+        }
     }
 
     #[test]

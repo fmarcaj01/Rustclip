@@ -72,3 +72,6 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 ## Actualizaciones automáticas (1.0.1)
 - Al abrir la ventana se comprueba si hay un release nuevo en GitHub; si lo hay, pregunta si actualizar. En Ajustes hay botón «Buscar actualizaciones».
 - Al actualizar: descarga el `*-portable.zip` del último release, cierra RustClip (guardando la sesión si hay una en curso), copia el exe nuevo y lo abre.
+
+## v1.0.2
+- Atajos: ahora se admiten los botones del ratón (central y laterales: `Mouse3`, `Mouse4`, `Mouse5`), todo el teclado numérico (`Num0`-`Num9`, `NumPlus`, `NumMinus`, `NumMul`, `NumDiv`, `NumDot`), Home, End, Insert, Delete, RePág, AvPág, flechas, ImprPant, Tab, Espacio, Enter, Bloq Mayús, F1-F24 (incluida F12) y más. Valen para todos los atajos, incluido push to talk.

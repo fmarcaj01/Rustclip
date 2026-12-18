@@ -202,7 +202,7 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
     <label class="row">Push to talk <button class="key" data-k="tecla_ptt"></button></label>
     <label class="row">Guardar sesión y empezar otra <button class="key" data-k="tecla_sesion"></button></label>
     <label class="row">Ejecutar como administrador <input type="checkbox" id="admin"></label>
-    <p class="hint">Pulsa el botón y después la combinación. Esc cancela. Si las teclas no responden dentro de algún juego (por ejemplo LoL), activa el administrador y reinicia RustClip.</p></div>
+    <p class="hint">Pulsa el botón y después la tecla o el botón del ratón (central o laterales). Esc cancela. Si las teclas no responden dentro de algún juego (por ejemplo LoL), activa el administrador y reinicia RustClip.</p></div>
   <div class="box"><h2>Vídeo</h2>
     <label class="row">Grabar el escritorio en vez del juego <input type="checkbox" data-c="modo_escritorio"></label>
     <label class="row">Monitor (0 = primero) <input type="number" min="0" max="3" data-n="monitor"></label>
@@ -652,19 +652,30 @@ $$('[data-sn]').forEach(i => i.onchange = () => save({[i.dataset.sn]: +i.value})
 const command = cmd => api('comando', {cmd}).then(() => setTimeout(() => poll().catch(() => {}), 1200));
 $('#s_toggle').onclick = () => command('toggle'); $('#s_cut').onclick = () => command('cut');
 $('#sessbtn').onclick = () => command('toggle'); $('#cutbtn').onclick = () => command('cut');
-$$('.key').forEach(i => i.onclick = () => { capturing = i; i.textContent = 'Pulsa la tecla…'; i.classList.add('wait') });
+$$('.key').forEach(i => i.onclick = () => { capturing = i; i.textContent = 'Pulsa tecla o botón…'; i.classList.add('wait') });
 $('#micsel').onchange = e => save({microfono_id: e.target.value});
 $('#micrefresh').onclick = async () => { await loadMics(); toast('Entradas actualizadas') };
 $('#pick').onclick = async () => { const {path} = await api('pick_folder'); if (path) save({carpeta: path}) };
 $('#add').onclick = () => { const g = $('#windows').value; if (g && !config.juegos.includes(g)) save({juegos: [...config.juegos, g]}) };
 $('#tab-settings').onclick = () => { show('settings'); loadSettings() };
 
+const KEYS = {NumpadAdd: 'NumPlus', NumpadSubtract: 'NumMinus', NumpadMultiply: 'NumMul', NumpadDivide: 'NumDiv', NumpadDecimal: 'NumDot', NumpadEnter: 'Enter',
+  ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace', CapsLock: 'CapsLock', NumLock: 'NumLock'};
+const mods = e => [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Win'].filter(Boolean);
 function keyName(e) {
   const c = e.code;
-  const base = /^Key|^Digit/.test(c) ? c.slice(-1) : /^Numpad\d$/.test(c) ? 'Num' + c.slice(-1) : /^F\d+$/.test(c) ? c
-    : ['PageUp','PageDown','End','Home','Insert','Delete','Pause','ScrollLock'].includes(c) ? c : null;
-  return base && [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Win', base].filter(Boolean).join('+');
+  const base = /^Key|^Digit/.test(c) ? c.slice(-1) : /^Numpad\d$/.test(c) ? 'Num' + c.slice(-1) : /^F\d+$/.test(c) ? c : KEYS[c]
+    || (['PageUp','PageDown','End','Home','Insert','Delete','Pause','ScrollLock','PrintScreen'].includes(c) ? c : null);
+  return base && [...mods(e), base].join('+');
 }
+/* Botones del ratón (central y laterales) como atajo */
+const MOUSE = {1: 'Mouse3', 3: 'Mouse4', 4: 'Mouse5'};
+['mousedown', 'mouseup', 'auxclick'].forEach(t => addEventListener(t, e => {
+  if (!capturing || !MOUSE[e.button]) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t !== 'mousedown') return;
+  const field = capturing.dataset.k; capturing = null; save({[field]: [...mods(e), MOUSE[e.button]].join('+')}).catch(() => {});
+}, true));
 addEventListener('keydown', e => {
   if (capturing) {
     e.preventDefault();
