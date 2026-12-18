@@ -1,0 +1,181 @@
+//! Detección de juegos por ventana. No lee la memoria del juego ni inyecta nada.
+use super::{Game, Shared};
+use crate::config::Config;
+use std::sync::Arc;
+use std::time::Duration;
+use windows::core::{BOOL, PWSTR};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+use windows::Win32::System::Threading::{
+    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+/// Nunca son juegos, aunque estén en carpetas de Steam/Riot o a pantalla completa.
+const NEVER: &[&str] = &[
+    "explorer.exe", "steam.exe", "steamwebhelper.exe", "riotclientux.exe", "riotclientservices.exe",
+    "leagueclient.exe", "leagueclientux.exe", "epicgameslauncher.exe", "wallpaper32.exe",
+    "wallpaper64.exe", "rustclip.exe", "searchhost.exe", "applicationframehost.exe",
+    "textinputhost.exe", "lockapp.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe",
+];
+
+struct Window {
+    hwnd: HWND,
+    pid: u32,
+    path: String,
+    exe: String,
+}
+
+fn info(hwnd: HWND) -> Option<Window> {
+    unsafe {
+        if hwnd.0.is_null() || !IsWindowVisible(hwnd).as_bool() {
+            return None;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len);
+        let _ = CloseHandle(h);
+        ok.ok()?;
+        let path = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+        let exe = path.rsplit('\\').next()?.to_string();
+        Some(Window { hwnd, pid, path, exe })
+    }
+}
+
+/// Descarta ventanas diminutas (avisos, splash, herramientas).
+fn big_enough(hwnd: HWND) -> bool {
+    let mut r = RECT::default();
+    unsafe {
+        IsIconic(hwnd).as_bool()
+            || (GetClientRect(hwnd, &mut r).is_ok() && r.right >= 480 && r.bottom >= 360)
+    }
+}
+
+fn fullscreen(hwnd: HWND) -> bool {
+    unsafe {
+        let mut r = RECT::default();
+        let mut m = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if GetWindowRect(hwnd, &mut r).is_err()
+            || !GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut m).as_bool()
+        {
+            return false;
+        }
+        let s = m.rcMonitor;
+        r.left <= s.left && r.top <= s.top && r.right >= s.right && r.bottom >= s.bottom
+    }
+}
+
+fn is_game(w: &Window, cfg: &Config, foreground: bool) -> bool {
+    if NEVER.contains(&w.exe.as_str()) || !big_enough(w.hwnd) {
+        return false;
+    }
+    if cfg.juegos.iter().any(|g| g.eq_ignore_ascii_case(&w.exe)) {
+        return true;
+    }
+    if cfg.ignorar.iter().any(|g| g.eq_ignore_ascii_case(&w.exe)) {
+        return false;
+    }
+    let library = ["\\steamapps\\common\\", "\\riot games\\", "\\epic games\\", "\\xboxgames\\"]
+        .iter()
+        .any(|d| w.path.contains(d))
+        && !w.path.contains("\\launcher\\")
+        && !w.path.contains("riot client");
+    library || w.exe.contains("gtaprocess") || (foreground && fullscreen(w.hwnd))
+}
+
+fn all_windows() -> Vec<Window> {
+    unsafe extern "system" fn add(hwnd: HWND, list: LPARAM) -> BOOL {
+        let list = unsafe { &mut *(list.0 as *mut Vec<HWND>) };
+        list.push(hwnd);
+        true.into()
+    }
+    let mut handles: Vec<HWND> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(add), LPARAM(&mut handles as *mut _ as isize));
+    }
+    handles
+        .into_iter()
+        .filter(|h| unsafe { GetWindow(*h, GW_OWNER).map_or(true, |o| o.0.is_null()) })
+        .filter_map(info)
+        .collect()
+}
+
+/// Lista (exe, título) para el desplegable de "Mis juegos".
+pub fn open_windows() -> Vec<(String, String)> {
+    all_windows()
+        .into_iter()
+        .filter(|w| !NEVER.contains(&w.exe.as_str()) && big_enough(w.hwnd))
+        .filter_map(|w| {
+            let mut buf = [0u16; 256];
+            let n = unsafe { GetWindowTextW(w.hwnd, &mut buf) };
+            (n > 0).then(|| (w.exe, String::from_utf16_lossy(&buf[..n as usize])))
+        })
+        .collect()
+}
+
+fn to_game(w: &Window, previous: Option<&Game>) -> Game {
+    // El appid de Steam solo se busca cuando cambia el juego.
+    let appid = match previous {
+        Some(g) if g.pid == w.pid => g.appid,
+        _ => crate::cover::steam_appid(&w.path),
+    };
+    Game {
+        appid,
+        hwnd: w.hwnd.0 as usize as u64,
+        pid: w.pid,
+        name: {
+            let n = w.exe.trim_end_matches(".exe");
+            let mut c = n.chars();
+            c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
+        },
+    }
+}
+
+/// F9: la ventana activa es un juego, y se recuerda para la próxima vez.
+pub fn mark_foreground(shared: &Shared) {
+    let Some(w) = info(unsafe { GetForegroundWindow() }) else { return };
+    if NEVER.contains(&w.exe.as_str()) {
+        return;
+    }
+    if let Ok(mut c) = Config::load() {
+        if !c.juegos.contains(&w.exe) {
+            c.juegos.push(w.exe.clone());
+            let _ = c.save();
+        }
+        *shared.config.write().unwrap() = c;
+    }
+    let previous = shared.game.lock().unwrap().clone();
+    *shared.game.lock().unwrap() = Some(to_game(&w, previous.as_ref()));
+}
+
+fn detect(shared: &Shared) {
+    let cfg = shared.config.read().unwrap().clone();
+    let current = shared.game.lock().unwrap().clone();
+    // El juego que está delante manda.
+    if let Some(w) = info(unsafe { GetForegroundWindow() }) {
+        if is_game(&w, &cfg, true) {
+            *shared.game.lock().unwrap() = Some(to_game(&w, current.as_ref()));
+            return;
+        }
+    }
+    // Si no, se mantiene el actual mientras su ventana exista (Alt-Tab, minimizado).
+    if let Some(g) = &current {
+        let hwnd = HWND(g.hwnd as usize as *mut _);
+        if info(hwnd).is_some_and(|w| w.pid == g.pid) {
+            return;
+        }
+    }
+    let found = all_windows().into_iter().find(|w| is_game(w, &cfg, false));
+    *shared.game.lock().unwrap() = found.as_ref().map(|w| to_game(w, current.as_ref()));
+}
+
+pub fn spawn(shared: &Arc<Shared>) {
+    let shared = shared.clone();
+    std::thread::spawn(move || loop {
+        detect(&shared);
+        std::thread::sleep(Duration::from_secs(1));
+    });
+}
