@@ -196,7 +196,8 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
     <label class="row">Marcar ventana como juego <button class="key" data-k="tecla_marcar_juego"></button></label>
     <label class="row">Push to talk <button class="key" data-k="tecla_ptt"></button></label>
     <label class="row">Guardar sesión y empezar otra <button class="key" data-k="tecla_sesion"></button></label>
-    <p class="hint">Pulsa el botón y después la combinación. Esc cancela.</p></div>
+    <label class="row">Ejecutar como administrador <input type="checkbox" id="admin"></label>
+    <p class="hint">Pulsa el botón y después la combinación. Esc cancela. Si las teclas no responden dentro de algún juego (por ejemplo LoL), activa el administrador y reinicia RustClip.</p></div>
   <div class="box"><h2>Vídeo</h2>
     <label class="row">Grabar el escritorio en vez del juego <input type="checkbox" data-c="modo_escritorio"></label>
     <label class="row">Monitor (0 = primero) <input type="number" min="0" max="3" data-n="monitor"></label>
@@ -604,6 +605,7 @@ async function loadEncoders() {
 async function loadSettings() {
   config = await api('config'); paintSettings();
   loadEncoders().catch(() => {});
+  api('admin').then(r => $('#admin').checked = r.on).catch(() => {});
   await loadMics();
   const w = await api('windows');
   $('#windows').replaceChildren(...w.map(([exe, title]) => el('option', {value: exe, textContent: `${title} (${exe})`})));
@@ -635,6 +637,7 @@ $$('[data-c]').forEach(i => i.onchange = () => save({[i.dataset.c]: i.checked}))
 $$('[data-n]').forEach(i => i.onchange = () => save({[i.dataset.n]: Math.round(+i.value || 0)}));
 $$('[data-r]').forEach(i => { i.oninput = () => $(`[data-rv="${i.dataset.r}"]`).textContent = i.value + '%'; i.onchange = () => save({[i.dataset.r]: +i.value}) });
 $('#report').onclick = async () => { await api('informe'); toast('Informe creado: informe-rustclip.txt (junto al programa)') };
+$('#admin').onchange = async e => { const r = await api('admin', {cmd: e.target.checked ? 'on' : 'off'}); e.target.checked = r.on; toast(r.on ? 'Se abrirá como administrador la próxima vez. Cierra RustClip (bandeja → Salir) y ábrelo de nuevo' : 'Ya no se abrirá como administrador') };
 $('#testsound').onclick = () => api('test_sound');
 $$('[data-s]').forEach(i => i.onchange = () => save({[i.dataset.s]: i.value}));
 $$('[data-sn]').forEach(i => i.onchange = () => save({[i.dataset.sn]: +i.value}));

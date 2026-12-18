@@ -33,6 +33,13 @@ fn platform_reveal(_path: &std::path::Path, _select: bool) {
     win::reveal(_path, _select);
 }
 
+fn platform_admin(_set: Option<bool>) -> bool {
+    #[cfg(windows)]
+    return win::admin(_set);
+    #[cfg(not(windows))]
+    false
+}
+
 fn platform_test_sound(_volume: u32) {
     #[cfg(windows)]
     win::test_sound(_volume);

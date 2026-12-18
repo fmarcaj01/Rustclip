@@ -64,3 +64,7 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 ## v10 (1.0.0) · registro de errores
 - Todo error queda en `rustclip.log` (junto al programa) con fecha: fallos de ffmpeg, capturas que no arrancan, clips o sesiones que no se guardan, errores de la ventana y cierres inesperados (con su traza). Se rota solo al llegar a 1 MB (`rustclip.old.log`).
 - **Ajustes → Guardado y enlaces → Crear informe**: genera `informe-rustclip.txt` con versión, codificadores que funcionan, ajustes y el final de los registros (tu carpeta de usuario se oculta). Es lo que hay que mandar si algo falla.
+
+## v1.0.1
+- Los atajos (clip, marcar juego, cortar sesión) ahora también se leen directamente del teclado, no solo por el aviso de Windows. Arregla los juegos que se ejecutan con más permisos o con anticheat (LoL).
+- Ajustes → Atajos: «Ejecutar como administrador», por si aun así un juego no deja pasar las teclas.

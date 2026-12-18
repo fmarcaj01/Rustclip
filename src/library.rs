@@ -471,6 +471,7 @@ fn api(action: &str, r: Request) -> Result<Response> {
             crate::platform_reveal(&f, true);
             ok(json!({"path": f.to_string_lossy()}))
         }
+        "admin" => ok(json!({"on": crate::platform_admin(if r.cmd.is_empty() { None } else { Some(r.cmd == "on") })})),
         "encoders" => ok(json!({"lista": clip::encoders(), "mejor": clip::encoders()[0]})),
         "test_sound" => {
             crate::platform_test_sound(cfg.volumen_aviso);

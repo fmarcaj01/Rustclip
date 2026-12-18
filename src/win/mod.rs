@@ -72,6 +72,30 @@ pub fn log(msg: &str) {
     crate::log::info(msg);
 }
 
+const LAYERS: &str = r"HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+
+fn reg(args: &[&str]) -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    let o = std::process::Command::new("reg").args(args).creation_flags(0x0800_0000).output().ok()?;
+    o.status.success().then(|| String::from_utf8_lossy(&o.stdout).into_owned())
+}
+
+/// ¿Está marcado para abrirse siempre como administrador? (`set` lo cambia.)
+pub fn admin(set: Option<bool>) -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let exe = exe.to_string_lossy().into_owned();
+    match set {
+        Some(true) => {
+            reg(&["add", LAYERS, "/v", &exe, "/t", "REG_SZ", "/d", "~ RUNASADMIN", "/f"]);
+        }
+        Some(false) => {
+            reg(&["delete", LAYERS, "/v", &exe, "/f"]);
+        }
+        None => {}
+    }
+    reg(&["query", LAYERS, "/v", &exe]).is_some_and(|o| o.contains("RUNASADMIN"))
+}
+
 pub fn message(text: &str) {
     unsafe {
         MessageBoxW(None, &HSTRING::from(text), w!("RustClip"), MB_OK | MB_ICONWARNING);
@@ -164,6 +188,10 @@ fn daemon() -> anyhow::Result<()> {
     let sess = MenuItem::new("Parar / iniciar sesión", true, None);
     let quit = MenuItem::new("Salir", true, None);
     menu.append_items(&[&app, &save, &sess, &quit])?;
+    {
+        let shared = shared.clone();
+        std::thread::spawn(move || key_poll(shared));
+    }
     let _tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_tooltip("RustClip")
@@ -180,9 +208,7 @@ fn daemon() -> anyhow::Result<()> {
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             match msg.message {
-                WM_HOTKEY if msg.wParam.0 == 1 => save_clip(&shared),
-                WM_HOTKEY if msg.wParam.0 == 3 => cut_session(&shared),
-                WM_HOTKEY => game::mark_foreground(&shared),
+                WM_HOTKEY => fire(&shared, msg.wParam.0),
                 WM_TIMER => {
                     let t = modified();
                     if t != config_time {
@@ -402,6 +428,52 @@ fn native_size(source: clip::Source) -> Option<(u32, u32)> {
             }
             clip::Source::Monitor(0) => Some((GetSystemMetrics(SM_CXSCREEN) as u32, GetSystemMetrics(SM_CYSCREEN) as u32)),
             clip::Source::Monitor(_) => None,
+        }
+    }
+}
+
+/// Ejecuta la acción de un atajo. Llega por dos caminos (aviso de Windows y lectura directa del
+/// teclado); si los dos disparan por la misma pulsación solo cuenta una.
+fn fire(shared: &Arc<Shared>, id: usize) {
+    static LAST: Mutex<[Option<Instant>; 4]> = Mutex::new([None; 4]);
+    {
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if id >= 4 || last[id].is_some_and(|t| t.elapsed() < Duration::from_millis(400)) {
+            return;
+        }
+        last[id] = Some(Instant::now());
+    }
+    match id {
+        1 => save_clip(shared),
+        2 => game::mark_foreground(shared),
+        3 => cut_session(shared),
+        _ => {}
+    }
+}
+
+/// Segunda vía para los atajos: se mira el teclado directamente. Hay juegos (o sus anticheats) que
+/// se ejecutan con más permisos y entonces Windows no avisa de las teclas registradas.
+fn key_poll(shared: Arc<Shared>) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+    let down = |vk: u32| unsafe { GetAsyncKeyState(vk as i32) } < 0;
+    let mut held = [false; 4];
+    loop {
+        std::thread::sleep(Duration::from_millis(15));
+        let keys = {
+            let c = shared.config.read().unwrap();
+            [(1, c.tecla_clip.clone()), (2, c.tecla_marcar_juego.clone()), (3, c.tecla_sesion.clone())]
+        };
+        for (id, key) in keys {
+            let Ok((mods, vk)) = config::parse_key(&key) else { continue };
+            let pressed = down(vk)
+                && (mods & 1 == 0 || down(0x12))
+                && (mods & 2 == 0 || down(0x11))
+                && (mods & 4 == 0 || down(0x10))
+                && (mods & 8 == 0 || down(0x5B) || down(0x5C));
+            if pressed && !held[id] {
+                fire(&shared, id);
+            }
+            held[id] = pressed;
         }
     }
 }
