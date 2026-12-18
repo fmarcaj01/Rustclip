@@ -75,3 +75,6 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 
 ## v1.0.2
 - Atajos: ahora se admiten los botones del ratón (central y laterales: `Mouse3`, `Mouse4`, `Mouse5`), todo el teclado numérico (`Num0`-`Num9`, `NumPlus`, `NumMinus`, `NumMul`, `NumDiv`, `NumDot`), Home, End, Insert, Delete, RePág, AvPág, flechas, ImprPant, Tab, Espacio, Enter, Bloq Mayús, F1-F24 (incluida F12) y más. Valen para todos los atajos, incluido push to talk.
+
+## v1.0.3
+- Atajos: junto a «Push to talk» y «Guardar sesión y empezar otra» hay una ✕ para quitar la tecla (queda «Sin tecla»; sin tecla de push to talk el micro no se silencia). «Guardar clip» y «Marcar ventana» no se pueden quitar, solo cambiar.

@@ -384,9 +384,15 @@ fn api(action: &str, r: Request) -> Result<Response> {
             let new = r.config.context("sin datos")?.sanitize();
             let a = config::parse_key(&new.tecla_clip).map_err(anyhow::Error::msg)?;
             let b = config::parse_key(&new.tecla_marcar_juego).map_err(anyhow::Error::msg)?;
-            config::parse_key_any(&new.tecla_ptt).map_err(anyhow::Error::msg)?;
-            let c = config::parse_key(&new.tecla_sesion).map_err(anyhow::Error::msg)?;
-            if a == b || a == c || b == c {
+            // Push to talk y «guardar sesión» pueden quedarse sin tecla (cadena vacía).
+            if !new.tecla_ptt.is_empty() {
+                config::parse_key_any(&new.tecla_ptt).map_err(anyhow::Error::msg)?;
+            }
+            let mut keys = vec![a, b];
+            if !new.tecla_sesion.is_empty() {
+                keys.push(config::parse_key(&new.tecla_sesion).map_err(anyhow::Error::msg)?);
+            }
+            if (0..keys.len()).any(|i| keys[i + 1..].contains(&keys[i])) {
                 bail!("las teclas no pueden repetirse");
             }
             std::fs::create_dir_all(&new.carpeta)?;

@@ -125,6 +125,9 @@ fn register_keys(cfg: &Config) -> String {
     for (id, key) in [(1, &cfg.tecla_clip), (2, &cfg.tecla_marcar_juego), (3, &cfg.tecla_sesion)] {
         unsafe {
             let _ = UnregisterHotKey(None, id);
+            if key.is_empty() {
+                continue;
+            }
             // Los botones del ratón no se pueden registrar como atajo: los lee key_poll.
             let done = config::parse_key(key).is_ok_and(|(mods, vk)| {
                 (4..=6).contains(&vk) || RegisterHotKey(None, id, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, vk).is_ok()

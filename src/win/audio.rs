@@ -49,7 +49,9 @@ fn talking(shared: &Shared) -> bool {
     if !cfg.push_to_talk {
         return true;
     }
-    crate::config::parse_key_any(&cfg.tecla_ptt)
+    // Sin tecla asignada, el micro no se silencia.
+    cfg.tecla_ptt.is_empty()
+        || crate::config::parse_key_any(&cfg.tecla_ptt)
         .is_ok_and(|(_, vk)| unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(vk as i32) } < 0)
 }
 
