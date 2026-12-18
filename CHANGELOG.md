@@ -68,3 +68,7 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 ## v1.0.1
 - Los atajos (clip, marcar juego, cortar sesión) ahora también se leen directamente del teclado, no solo por el aviso de Windows. Arregla los juegos que se ejecutan con más permisos o con anticheat (LoL).
 - Ajustes → Atajos: «Ejecutar como administrador», por si aun así un juego no deja pasar las teclas.
+
+## Actualizaciones automáticas (1.0.1)
+- Al abrir la ventana se comprueba si hay un release nuevo en GitHub; si lo hay, pregunta si actualizar. En Ajustes hay botón «Buscar actualizaciones».
+- Al actualizar: descarga el `*-portable.zip` del último release, cierra RustClip (guardando la sesión si hay una en curso), copia el exe nuevo y lo abre.

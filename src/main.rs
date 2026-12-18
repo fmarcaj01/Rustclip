@@ -6,6 +6,7 @@ mod clip;
 mod config;
 mod cover;
 mod library;
+mod update;
 mod log;
 mod meta;
 #[cfg(windows)]

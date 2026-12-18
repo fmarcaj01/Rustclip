@@ -440,7 +440,7 @@ fn api(action: &str, r: Request) -> Result<Response> {
         }
         "comando" => {
             // La interfaz y el programa en segundo plano son procesos distintos: se hablan con un fichero.
-            if !["toggle", "start", "stop", "cut"].contains(&r.cmd.as_str()) {
+            if !["toggle", "start", "stop", "cut", "quit"].contains(&r.cmd.as_str()) {
                 bail!("comando no válido");
             }
             std::fs::write(config::base_dir().join("comando.txt"), &r.cmd)?;
@@ -472,6 +472,15 @@ fn api(action: &str, r: Request) -> Result<Response> {
             ok(json!({"path": f.to_string_lossy()}))
         }
         "admin" => ok(json!({"on": crate::platform_admin(if r.cmd.is_empty() { None } else { Some(r.cmd == "on") })})),
+        "version" => ok(json!({"v": crate::log::VERSION})),
+        "update_check" => {
+            let i = crate::update::check()?;
+            ok(json!({"actual": i.current, "ultima": i.latest, "nueva": i.newer, "notas": i.notes, "archivo": i.asset.is_some()}))
+        }
+        "update_apply" => {
+            crate::update::apply()?;
+            ok(json!({}))
+        }
         "encoders" => ok(json!({"lista": clip::encoders(), "mejor": clip::encoders()[0]})),
         "test_sound" => {
             crate::platform_test_sound(cfg.volumen_aviso);

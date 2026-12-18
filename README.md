@@ -29,3 +29,9 @@ Ajustes → Guardado y enlaces → **Crear informe**. Genera `informe-rustclip.t
 Rust estable. En Windows: `cargo build --release`. Desde Linux: target `x86_64-pc-windows-gnu` con mingw-w64. `WebView2Loader.dll` (del crate `webview2-com-sys`) va junto al exe. El instalador se genera con NSIS: `makensis installer/rustclip.nsi`.
 
 Detalles técnicos: captura con Windows Graphics Capture (`gfxcapture` de FFmpeg), audio por WASAPI (loopback por proceso), interfaz en WebView2 servida por un servidor local con token.
+
+## Publicar una versión nueva (para quien mantiene el proyecto)
+1. Sube el número de `version` en `Cargo.toml` (por ejemplo `1.0.2`) y compila.
+2. Crea el instalador: `makensis -DVERSION=1.0.2 installer/rustclip.nsi`.
+3. Crea el zip portable (`rustclip.exe`, `WebView2Loader.dll`, `instalar-ffmpeg.bat`, `README.md` dentro de una carpeta `RustClip`). **Su nombre debe terminar en `-portable.zip`**: es el archivo que descarga el actualizador automático.
+4. En GitHub → Releases crea el tag `v1.0.2` (el mismo número) y sube ambos archivos. Quien tenga una versión anterior verá el aviso al abrir la app.

@@ -87,6 +87,11 @@ video{width:100%;max-height:62vh;background:#000;border-radius:var(--r);box-shad
 .favmark{position:absolute;right:10px;bottom:10px;width:24px;height:24px;filter:drop-shadow(0 1px 3px #000a)}
 .favmark svg,.star-on svg{fill:#ffc83d;stroke:#ffc83d}
 .card .acts button.star-on svg{fill:#ffc83d;stroke:#ffc83d}
+#upres{border-radius:12px;padding:10px 12px;margin:-4px 0 12px;font-weight:600;font-size:14px}
+#upres.ok{color:#18a957;background:color-mix(in srgb,#18a957 14%,transparent)}
+#upres.new{color:#2f8bff;background:color-mix(in srgb,#2f8bff 14%,transparent)}
+#upres.new button{margin-top:8px;width:100%;background:#2f8bff;border:0;color:#fff}
+#upres small{display:block;font-weight:400;color:var(--dim);margin-top:4px;white-space:pre-wrap}
 #sess{display:flex;gap:8px}#sess button{padding:6px 14px}
 #timeline{position:relative;height:42px;background:var(--panel2);border-radius:12px;margin:14px 0;cursor:pointer;touch-action:none}
 #sel{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 24%,transparent);border:2px solid var(--accent);border-width:2px 0}
@@ -97,7 +102,7 @@ aside button{width:100%;margin-top:9px}
 h2{font-size:15px;margin:0 0 14px;font-weight:700}
 .track{display:grid;grid-template-columns:auto 1fr 46px;gap:10px;align-items:center;margin-bottom:12px}
 .track input[type=range]{grid-column:1/-1;accent-color:var(--accent)}
-#settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:18px;max-width:1500px;margin:auto}
+#settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;gap:18px;max-width:1500px;margin:auto}
 #settings .box{display:flex;flex-direction:column}
 .pair{display:flex;gap:6px;align-items:center;min-width:0}.pair select{flex:1;min-width:0;max-width:190px}.pair button.icon{flex:none;width:36px;height:36px}
 #pick{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -230,6 +235,8 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
     <label class="row">Duración del enlace <select data-s="compartir"><option value="temporal">72 horas</option><option value="permanente">Permanente</option></select></label>
     <label class="row">Calidad del enlace <select data-s="compartir_calidad"><option value="ligera">Ligera (720p)</option><option value="original">Original</option></select></label>
     <p class="hint">Cualquiera con el enlace puede ver el clip.</p>
+    <label class="row">RustClip <b id="ver"></b> <button id="upcheck">Buscar actualizaciones</button></label>
+    <div id="upres" hidden></div>
     <label class="row">Si algo falla <button id="report">Crear informe</button></label>
     <p class="hint">Genera un archivo con los errores y tus ajustes (sin rutas ni nombres) para mandárselo a quien te ayude.</p></div>
   <div class="box"><h2>Mis juegos</h2>
@@ -605,6 +612,7 @@ async function loadEncoders() {
 async function loadSettings() {
   config = await api('config'); paintSettings();
   loadEncoders().catch(() => {});
+  api('version').then(r => $('#ver').textContent = 'v' + r.v).catch(() => {});
   api('admin').then(r => $('#admin').checked = r.on).catch(() => {});
   await loadMics();
   const w = await api('windows');
@@ -675,6 +683,36 @@ addEventListener('keydown', e => {
   if (e.code === 'ArrowRight') video.currentTime += 1;
 });
 
+/* Actualizaciones */
+let upInfo = null;
+async function applyUpdate() {
+  modal([el('h2', {textContent: 'Actualizando…'}), el('p', {className: 'hint', textContent: 'Descargando la versión nueva. RustClip se cerrará y se abrirá solo en unos segundos.'}), el('div', {className: 'spin'})]);
+  try { await api('update_apply') } catch { closeModal() }
+}
+function showUpdate(i, box) {
+  box.hidden = false;
+  if (!i.nueva) { box.className = 'ok'; box.textContent = '✔ Tienes la última versión disponible'; return }
+  box.className = 'new'; box.replaceChildren(el('div', {textContent: `🔄 Actualización disponible: v${i.ultima}`}),
+    ...(i.notas ? [el('small', {textContent: i.notas})] : []),
+    el('button', {textContent: '⬇ Actualizar ahora', disabled: !i.archivo, title: i.archivo ? '' : 'Esta versión no trae el archivo portable', onclick: applyUpdate}));
+}
+async function checkUpdate(manual) {
+  const box = $('#upres');
+  if (manual) { box.hidden = false; box.className = ''; box.textContent = 'Buscando…' }
+  try { upInfo = await api('update_check') } catch { if (manual) { box.className = ''; box.textContent = 'No se pudo comprobar (¿sin conexión?)' } return }
+  $('#ver').textContent = 'v' + upInfo.actual;
+  if (manual || upInfo.nueva) showUpdate(upInfo, box);
+  return upInfo;
+}
+$('#upcheck').onclick = () => checkUpdate(true);
+(async () => {
+  const i = await checkUpdate(false); if (!i?.nueva) return;
+  try { if (sessionStorage.upskip === i.ultima) return } catch {}
+  modal([el('h2', {textContent: '🔄 Actualización disponible'}), el('p', {textContent: `Tienes RustClip v${i.actual} y ya está disponible la v${i.ultima}.`}),
+    ...(i.notas ? [el('p', {className: 'hint', style: 'white-space:pre-wrap;max-height:140px;overflow:auto', textContent: i.notas})] : []),
+    el('p', {className: 'hint', textContent: '¿Quieres actualizar ahora? Se descarga, se reinicia y vuelve a abrirse solo.'}),
+    el('div', {className: 'actions'}, el('button', {textContent: 'Ahora no', onclick: () => { try { sessionStorage.upskip = i.ultima } catch {} closeModal() }}), el('button', {className: 'primary', textContent: 'Actualizar', onclick: applyUpdate}))]);
+})();
 let lastStatus = null;
 async function poll() {
   const s = await api('status');

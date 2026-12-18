@@ -688,6 +688,8 @@ fn poll_command(shared: &Arc<Shared>) {
         "start" => start_session(shared),
         "stop" => stop_session(shared),
         "cut" => cut_session(shared),
+        // Salir (lo usa el actualizador): la sesión en curso se guarda al cerrar.
+        "quit" => unsafe { PostQuitMessage(0) },
         _ => {}
     }
 }
