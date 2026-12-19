@@ -6,6 +6,16 @@
 
 A lightweight alternative to Medal.tv, written in Rust for Windows. It records **only the game window** (windowed, borderless or fullscreen), saves the last seconds or minutes with a hotkey, and comes with its own library to trim, share and organize your clips.
 
+![Library / Biblioteca](docs/library.png)
+
+<details><summary>More screenshots / Más capturas</summary>
+
+![Settings / Ajustes](docs/settings.png)
+
+![Favorites / Favoritos](docs/favorites.png)
+
+</details>
+
 ## Install
 ### With pip (easiest)
 ```
