@@ -188,6 +188,10 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
 </section>
 
 <section id="settings" hidden>
+  <div class="box"><h2>General</h2>
+    <label class="row">Idioma <select id="langsel"><option value="">Automático</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ru">Русский</option></select></label>
+    <label class="row">Iniciar con Windows <select id="autosel"><option value="no">No</option><option value="si">Sí</option><option value="minimizado">Sí, minimizado en la bandeja</option></select></label>
+    <p class="hint">«Minimizado» arranca RustClip en la bandeja, sin abrir la ventana.</p></div>
   <div class="box"><h2>Apariencia</h2>
     <label class="row">Tema <select id="themesel"><option value="dark">Oscuro</option><option value="light">Claro</option></select></label>
     <label class="row">Color <div class="swatches" id="swatches"></div></label>
@@ -252,6 +256,31 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
 <div id="modal" class="modal" hidden></div>
 <script>
 const ROOT = location.pathname;
+/* Idiomas: el texto base es el español; la tabla viene de lang.tsv (api/lang). */
+const LANGS = {en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch', ru: 'Русский'}, LOCALE = {es: 'es-ES', en: 'en-GB', fr: 'fr-FR', de: 'de-DE', ru: 'ru-RU'}, IDX = {en: 0, fr: 1, de: 2, ru: 3};
+let LANG = 'es', TABLE = {};
+const T = (s, ...a) => { let r = s; if (LANG !== 'es') { const v = TABLE[s]; if (v) r = v[IDX[LANG]] || s } a.forEach((v, i) => r = r.split('{' + i + '}').join(v)); return r };
+/* Errores del programa en segundo plano que llevan un dato dentro. */
+const Tm = s => { const m = /^La tecla (.+) la usa otro programa; cámbiala en Ajustes$/.exec(s); return m ? T('La tecla {0} la usa otro programa; cámbiala en Ajustes', m[1]) : T(s) };
+const origText = new WeakMap(), origAttr = new WeakMap();
+function translateDom() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; n = w.nextNode();) {
+    if (n.parentNode.closest('script,style')) continue;
+    if (!origText.has(n)) { const t = n.nodeValue.trim(); if (!t) continue; origText.set(n, [n.nodeValue, t]) }
+    const o = origText.get(n); if (!o) continue;
+    n.nodeValue = o[0].replace(o[1], T(o[1]));
+  }
+  $$('[title],[placeholder]').forEach(e => {
+    let o = origAttr.get(e); if (!o) { o = {title: e.getAttribute('title'), placeholder: e.getAttribute('placeholder')}; origAttr.set(e, o) }
+    for (const k of ['title', 'placeholder']) if (o[k]) e.setAttribute(k, T(o[k]));
+  });
+  document.documentElement.lang = LANG;
+}
+async function loadLang() {
+  const r = await api('lang'); TABLE = r.table; LANG = r.lang;
+}
+
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e };
 const ICON = {
@@ -266,7 +295,7 @@ const ICON = {
 const html = (h) => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstChild };
 async function api(action, data) {
   const r = await fetch(ROOT + 'api/' + action, {method: 'POST', body: JSON.stringify(data || {})});
-  if (!r.ok) { const t = await r.text(); toast(t); throw Error(t) }
+  if (!r.ok) { const t = await r.text(); toast(Tm(t)); throw Error(t) }
   return r.json();
 }
 let toastTimer;
@@ -275,7 +304,7 @@ const url = (kind, name) => `${ROOT}${kind}/${encodeURIComponent(name)}`;
 const STAMP = /^(.+?)_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(_editado\d+)?\.mp4$/;
 const gameOf = n => { const m = n.match(STAMP); return m ? m[1] : n.replace(/(_editado\d+)?\.mp4$/, '') };
 const titleOf = n => { const m = n.match(STAMP); return m ? m[1] + (m[2] ? ' (editado)' : '') : n.replace(/\.mp4$/, '') };
-const dayOf = t => { const d = new Date(t * 1000), now = new Date(); return d.toLocaleDateString('es-ES', {day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() && {year: 'numeric'})}) };
+const dayOf = t => { const d = new Date(t * 1000), now = new Date(); return d.toLocaleDateString(LOCALE[LANG], {day: 'numeric', month: 'long', ...(d.getFullYear() !== now.getFullYear() && {year: 'numeric'})}) };
 const hms = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0') };
 const sizeOf = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : (b / 1e6).toFixed(0) + ' MB';
 const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -286,53 +315,53 @@ function closeModal() { $('#modal').hidden = true }
 function ask(title, text, okLabel) {
   return new Promise(res => {
     const done = v => { closeModal(); res(v) };
-    modal([el('h2', {textContent: title}), el('p', {className: 'hint', textContent: text}),
-      el('div', {className: 'actions'}, el('button', {textContent: 'Cancelar', onclick: () => done(false)}), el('button', {className: 'primary', textContent: okLabel, onclick: () => done(true)}))]);
+    modal([el('h2', {textContent: T(title)}), el('p', {className: 'hint', textContent: T(text)}),
+      el('div', {className: 'actions'}, el('button', {textContent: T('Cancelar'), onclick: () => done(false)}), el('button', {className: 'primary', textContent: T(okLabel), onclick: () => done(true)}))]);
   });
 }
 function shareDialog(name) {
-  modal([el('h2', {textContent: 'Compartir clip'}),
-    el('button', {className: 'primary', style: 'width:100%;padding:12px', textContent: 'Copiar para Discord', onclick: () => copyDiscord(name)}),
-    el('p', {className: 'hint', textContent: 'Prepara una copia de menos de 10 MB y la copia al portapapeles. Pégala en Discord con Ctrl+V.'}),
-    el('button', {style: 'width:100%;padding:12px', textContent: 'Crear enlace', onclick: () => share(name)}),
-    el('p', {className: 'hint', textContent: 'Sube el clip y te da un enlace que se reproduce en Discord.'}),
-    el('div', {className: 'actions'}, el('button', {textContent: 'Cerrar', onclick: closeModal}))]);
+  modal([el('h2', {textContent: T('Compartir clip')}),
+    el('button', {className: 'primary', style: 'width:100%;padding:12px', textContent: T('Copiar para Discord'), onclick: () => copyDiscord(name)}),
+    el('p', {className: 'hint', textContent: T('Prepara una copia de menos de 10 MB y la copia al portapapeles. Pégala en Discord con Ctrl+V.')}),
+    el('button', {style: 'width:100%;padding:12px', textContent: T('Crear enlace'), onclick: () => share(name)}),
+    el('p', {className: 'hint', textContent: T('Sube el clip y te da un enlace que se reproduce en Discord.')}),
+    el('div', {className: 'actions'}, el('button', {textContent: T('Cerrar'), onclick: closeModal}))]);
 }
 async function copyDiscord(name) {
-  modal([el('h2', {textContent: 'Preparando copia para Discord…'}), el('div', {className: 'spin'})]);
-  try { const r = await api('copy_discord', {name}); closeModal(); toast(`Copiado (${r.mb} MB). Pégalo en Discord con Ctrl+V`) } catch { closeModal() }
+  modal([el('h2', {textContent: T('Preparando copia para Discord…')}), el('div', {className: 'spin'})]);
+  try { const r = await api('copy_discord', {name}); closeModal(); toast(T('Copiado ({0} MB). Pégalo en Discord con Ctrl+V', r.mb)) } catch { closeModal() }
 }
 let shareRun = 0;
 async function share(name) {
   const run = ++shareRun;
-  const title = el('h2', {textContent: 'Preparando el clip…'}), bar = el('div', {className: 'bar-prog'}, el('i')), note = el('p', {className: 'hint', textContent: 'Se comprime para que suba rápido. Puedes cancelar cuando quieras.'});
-  const cancel = el('button', {textContent: 'Cancelar', onclick: () => { shareRun++; api('share_cancel').catch(() => {}); closeModal() }});
+  const title = el('h2', {textContent: T('Preparando el clip…')}), bar = el('div', {className: 'bar-prog'}, el('i')), note = el('p', {className: 'hint', textContent: T('Se comprime para que suba rápido. Puedes cancelar cuando quieras.')});
+  const cancel = el('button', {textContent: T('Cancelar'), onclick: () => { shareRun++; api('share_cancel').catch(() => {}); closeModal() }});
   modal([title, bar, note, el('div', {className: 'actions'}, cancel)]);
   try { await api('share_start', {name}) } catch { closeModal(); return }
   while (run === shareRun) {
     await new Promise(r => setTimeout(r, 500));
     if (run !== shareRun) return;
     let st; try { st = await api('share_status') } catch { continue }
-    title.textContent = st.phase + (st.phase.startsWith('Subiendo') && st.pct ? ` ${Math.round(st.pct)}%` : '');
+    title.textContent = T(st.phase) + (st.phase.startsWith('Subiendo') && st.pct ? ` ${Math.round(st.pct)}%` : '');
     bar.firstChild.style.width = (st.phase.startsWith('Subiendo') ? st.pct : 6) + '%';
-    if (st.error) return modal([el('h2', {textContent: 'No se pudo crear el enlace'}), el('p', {className: 'hint', textContent: st.error}),
-      el('div', {className: 'actions'}, el('button', {textContent: 'Copiar para Discord', onclick: () => copyDiscord(name)}), el('button', {textContent: 'Cerrar', onclick: closeModal}))]);
+    if (st.error) return modal([el('h2', {textContent: T('No se pudo crear el enlace')}), el('p', {className: 'hint', textContent: T(st.error)}),
+      el('div', {className: 'actions'}, el('button', {textContent: T('Copiar para Discord'), onclick: () => copyDiscord(name)}), el('button', {textContent: T('Cerrar'), onclick: closeModal}))]);
     if (st.url) {
       const input = el('input', {type: 'text', value: st.url, readOnly: true});
-      const copy = el('button', {className: 'primary', textContent: 'Copiar', onclick: async () => {
+      const copy = el('button', {className: 'primary', textContent: T('Copiar'), onclick: async () => {
         try { await navigator.clipboard.writeText(st.url) } catch { input.select(); document.execCommand('copy') }
-        copy.textContent = '¡Copiado!';
+        copy.textContent = T('¡Copiado!');
       }});
-      return modal([el('h2', {textContent: 'Enlace listo'}), el('div', {className: 'linkrow'}, input, copy),
-        el('p', {className: 'hint', textContent: 'Pégalo en Discord y se reproduce directamente. Cualquiera con el enlace puede verlo.'}),
-        el('div', {className: 'actions'}, el('button', {textContent: 'Cerrar', onclick: closeModal}))]);
+      return modal([el('h2', {textContent: T('Enlace listo')}), el('div', {className: 'linkrow'}, input, copy),
+        el('p', {className: 'hint', textContent: T('Pégalo en Discord y se reproduce directamente. Cualquiera con el enlace puede verlo.')}),
+        el('div', {className: 'actions'}, el('button', {textContent: T('Cerrar'), onclick: closeModal}))]);
     }
   }
 }
 async function remove(name) {
-  if (!await ask('¿Borrar este clip?', titleOf(name) + ' se eliminará de tu carpeta.', 'Borrar')) return false;
+  if (!await ask('¿Borrar este clip?', T('{0} se eliminará de tu carpeta.', titleOf(name)), 'Borrar')) return false;
   if (cur === name) stop();
-  await api('delete', {name}); toast('Clip borrado'); return true;
+  await api('delete', {name}); toast(T('Clip borrado')); return true;
 }
 
 /* Menú contextual */
@@ -342,14 +371,14 @@ function menu(e, name) {
   const item = (icon, text, fn, cls) => el('button', {className: cls || '', innerHTML: icon + ' ' + text, onclick: () => { m.hidden = true; fn() }});
   if (selected.size > 1 && selected.has(name)) {
     const allFav = [...selected].every(n => isFav(n));
-    m.replaceChildren(item(ICON.star, allFav ? `Quitar ${selected.size} de favoritos` : `Añadir ${selected.size} a favoritos`, () => setFav([...selected], !allFav)),
-      item(ICON.trash, `Borrar ${selected.size} clips`, deleteSelected, 'red'), item(ICON.play, 'Quitar selección', () => { selected.clear(); paintSel() }));
+    m.replaceChildren(item(ICON.star, allFav ? T('Quitar {0} de favoritos', selected.size) : T('Añadir {0} a favoritos', selected.size), () => setFav([...selected], !allFav)),
+      item(ICON.trash, T('Borrar {0} clips', selected.size), deleteSelected, 'red'), item(ICON.play, T('Quitar selección'), () => { selected.clear(); paintSel() }));
   } else m.replaceChildren(
-    item(ICON.play, 'Abrir y editar', () => open_(name)),
-    item(ICON.star, isFav(name) ? 'Quitar de favoritos' : 'Añadir a favoritos', () => setFav([name], !isFav(name))),
-    item(ICON.share, 'Compartir…', () => shareDialog(name)),
-    item(ICON.folder, 'Mostrar en carpeta', () => api('reveal', {name})),
-    item(ICON.trash, 'Borrar', async () => { selected.clear(); selected.add(name); await deleteSelected() }, 'red'));
+    item(ICON.play, T('Abrir y editar'), () => open_(name)),
+    item(ICON.star, isFav(name) ? T('Quitar de favoritos') : T('Añadir a favoritos'), () => setFav([name], !isFav(name))),
+    item(ICON.share, T('Compartir…'), () => shareDialog(name)),
+    item(ICON.folder, T('Mostrar en carpeta'), () => api('reveal', {name})),
+    item(ICON.trash, T('Borrar'), async () => { selected.clear(); selected.add(name); await deleteSelected() }, 'red'));
   m.hidden = false;
   m.style.left = Math.min(e.clientX, innerWidth - 230) + 'px'; m.style.top = Math.min(e.clientY, innerHeight - 230) + 'px';
 }
@@ -374,7 +403,7 @@ function setAccent(i) {
   try { localStorage.accent = JSON.stringify(ACCENTS[i]) } catch {}
   $$('.sw').forEach((x, j) => x.classList.toggle('on', j === i));
 }
-$('#swatches').replaceChildren(...ACCENTS.map((c, i) => el('button', {className: 'sw', style: `background:linear-gradient(135deg,${c[0]},${c[1]})`, onclick: () => setAccent(i), title: 'Color ' + (i + 1)})));
+$('#swatches').replaceChildren(...ACCENTS.map((c, i) => el('button', {className: 'sw', style: `background:linear-gradient(135deg,${c[0]},${c[1]})`, onclick: () => setAccent(i), title: T('Color') + ' ' + (i + 1)})));
 $('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $('#themesel').onchange = e => setTheme(e.target.value);
 setTheme(document.documentElement.dataset.theme);
@@ -387,7 +416,7 @@ function setRec(c) {
   $$('#recsw .sw').forEach(x => x.classList.toggle('on', x.dataset.c === c)); $('#reccustom').value = c;
 }
 $('#recsw').replaceChildren(...RECS.map(c => { const b = el('button', {className: 'sw', style: `background:${c}`, onclick: () => setRec(c), title: c}); b.dataset.c = c; return b }),
-  el('input', {type: 'color', id: 'reccustom', title: 'Otro color', oninput: e => setRec(e.target.value)}));
+  el('input', {type: 'color', id: 'reccustom', title: T('Otro color'), oninput: e => setRec(e.target.value)}));
 try { setRec(localStorage.rec || RECS[0]) } catch { setRec(RECS[0]) }
 
 /* Carátula del juego en la cabecera */
@@ -407,7 +436,7 @@ let clips = [], shown = '', favView = false;
 const isFav = n => !!clips.find(c => c.name === n)?.fav;
 async function setFav(names, v) {
   for (const n of names) { try { await api('fav', {name: n, fav: v}) } catch {} }
-  await refresh(true); toast(v ? (names.length > 1 ? `${names.length} clips en favoritos` : 'Añadido a favoritos') : 'Quitado de favoritos');
+  await refresh(true); toast(v ? (names.length > 1 ? T('{0} clips en favoritos', names.length) : T('Añadido a favoritos')) : T('Quitado de favoritos'));
   if (cur) paintFav();
 }
 const selected = new Set();
@@ -420,9 +449,9 @@ function paintSel() {
   });
   document.body.classList.toggle('selecting', selected.size > 0);
   $('#selbar').hidden = selected.size === 0;
-  $('#selcount').textContent = selected.size === 1 ? '1 clip seleccionado' : `${selected.size} clips seleccionados`;
+  $('#selcount').textContent = selected.size === 1 ? T('1 clip seleccionado') : T('{0} clips seleccionados', selected.size);
   const allFav = [...selected].length > 0 && [...selected].every(n => isFav(n));
-  $('#selfav').textContent = allFav ? '★ Quitar favorito' : '☆ Favorito';
+  $('#selfav').textContent = allFav ? T('★ Quitar favorito') : T('☆ Favorito');
   $('#selall').hidden = visibleNames.length > 0 && visibleNames.every(n => selected.has(n));
 }
 function toggleSel(name) { selected.has(name) ? selected.delete(name) : selected.add(name); paintSel() }
@@ -432,11 +461,11 @@ function toggleDay(day) {
 }
 async function deleteSelected() {
   const names = [...selected];
-  if (!await ask(names.length === 1 ? '¿Borrar este clip?' : `¿Borrar ${names.length} clips?`, 'Se eliminarán de tu carpeta.', 'Borrar')) return;
+  if (!await ask(names.length === 1 ? T('¿Borrar este clip?') : T('¿Borrar {0} clips?', names.length), 'Se eliminarán de tu carpeta.', 'Borrar')) return;
   let failed = 0;
   for (const n of names) { try { await api('delete', {name: n}) } catch { failed++ } }
   selected.clear(); await refresh(true);
-  toast(failed ? `${names.length - failed} borrados, ${failed} con error` : names.length === 1 ? 'Clip borrado' : `${names.length} clips borrados`);
+  toast(failed ? T('{0} borrados, {1} con error', names.length - failed, failed) : names.length === 1 ? T('Clip borrado') : T('{0} clips borrados', names.length));
 }
 $('#seldel').onclick = deleteSelected;
 $('#selfav').onclick = () => { const names = [...selected], all = names.every(isFav); setFav(names, !all) };
@@ -449,7 +478,7 @@ async function refresh(force) {
   if (key === shown && !force) return;
   shown = key;
   const games = [...new Set(clips.map(c => gameOf(c.name)))].sort(), current = $('#game').value;
-  $('#game').replaceChildren(el('option', {value: '', textContent: 'Todos los juegos'}), ...games.map(g => el('option', {value: g, textContent: g})));
+  $('#game').replaceChildren(el('option', {value: '', textContent: T('Todos los juegos')}), ...games.map(g => el('option', {value: g, textContent: g})));
   $('#game').value = games.includes(current) ? current : '';
   draw();
 }
@@ -462,7 +491,7 @@ function draw() {
     const d = dayOf(c.time);
     if (d !== day) {
       day = d; dayGroups[d] = [];
-      const dayChk = el('button', {className: 'chk day-chk', textContent: '✓', title: 'Seleccionar todo el día', onclick: () => toggleDay(d)});
+      const dayChk = el('button', {className: 'chk day-chk', textContent: '✓', title: T('Seleccionar todo el día'), onclick: () => toggleDay(d)});
       dayChk.dataset.day = d;
       nodes.push(el('h3', {className: 'day'}, dayChk, d), grid = el('div', {className: 'grid'}));
     }
@@ -471,20 +500,20 @@ function draw() {
     card.dataset.name = c.name;
     card.style.animationDelay = Math.min(i++, 12) * 40 + 'ms';
     const acts = el('div', {className: 'acts'},
-      el('button', {className: 'icon' + (c.fav ? ' star-on' : ''), title: c.fav ? 'Quitar de favoritos' : 'Favorito', innerHTML: ICON.star, onclick: e => { e.stopPropagation(); setFav([c.name], !c.fav) }}),
-      el('button', {className: 'icon', title: 'Compartir', innerHTML: ICON.share, onclick: e => { e.stopPropagation(); shareDialog(c.name) }}),
-      el('button', {className: 'icon', title: 'Borrar', innerHTML: ICON.trash, onclick: async e => { e.stopPropagation(); selected.clear(); selected.add(c.name); await deleteSelected() }}));
+      el('button', {className: 'icon' + (c.fav ? ' star-on' : ''), title: c.fav ? T('Quitar de favoritos') : T('Favorito'), innerHTML: ICON.star, onclick: e => { e.stopPropagation(); setFav([c.name], !c.fav) }}),
+      el('button', {className: 'icon', title: T('Compartir'), innerHTML: ICON.share, onclick: e => { e.stopPropagation(); shareDialog(c.name) }}),
+      el('button', {className: 'icon', title: T('Borrar'), innerHTML: ICON.trash, onclick: async e => { e.stopPropagation(); selected.clear(); selected.add(c.name); await deleteSelected() }}));
     card.append(el('div', {className: 'pic'}, el('img', {src: url('thumb', c.name) + '?' + c.time, loading: 'lazy', alt: ''}),
-        el('button', {className: 'chk', textContent: '✓', title: 'Seleccionar', onclick: e => { e.stopPropagation(); toggleSel(c.name) }}), acts,
-        ...(c.sesion ? [el('span', {className: 'badge', textContent: 'Sesión' + (c.marcadores.length ? ` · ${c.marcadores.length} marcador${c.marcadores.length > 1 ? 'es' : ''}` : '')})] : []),
+        el('button', {className: 'chk', textContent: '✓', title: T('Seleccionar'), onclick: e => { e.stopPropagation(); toggleSel(c.name) }}), acts,
+        ...(c.sesion ? [el('span', {className: 'badge', textContent: T('Sesión') + (c.marcadores.length ? ' · ' + T(c.marcadores.length > 1 ? '{0} marcadores' : '{0} marcador', c.marcadores.length) : '')})] : []),
         ...(c.fav ? [el('span', {className: 'favmark', innerHTML: ICON.star})] : [])),
       el('div', {className: 'meta', title: c.name}, el('b', {textContent: titleOf(c.name)}),
-        el('small', {textContent: `${new Date(c.time * 1000).toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'})} · ${sizeOf(c.size)}`})));
+        el('small', {textContent: `${new Date(c.time * 1000).toLocaleTimeString(LOCALE[LANG], {hour: '2-digit', minute: '2-digit'})} · ${sizeOf(c.size)}`})));
     grid.append(card);
   }
   $('#grid').replaceChildren(...nodes);
   $('#empty').hidden = list.length > 0;
-  $('#emptytext').textContent = favView && !list.length && !q && !g ? 'Aún no tienes favoritos. Pulsa la estrella de un clip.' : clips.length ? 'Ningún clip coincide con la búsqueda.' : 'Aún no hay clips. Abre un juego y pulsa tu tecla de clip.';
+  $('#emptytext').textContent = favView && !list.length && !q && !g ? T('Aún no tienes favoritos. Pulsa la estrella de un clip.') : clips.length ? T('Ningún clip coincide con la búsqueda.') : T('Aún no hay clips. Abre un juego y pulsa tu tecla de clip.');
   paintSel();
 }
 $('#search').oninput = draw; $('#game').onchange = draw;
@@ -493,7 +522,7 @@ $('#folder').onclick = () => api('reveal');
 /* Editor */
 const video = $('#video');
 let cur = null, duration = 0, a = 0, b = 0, tracks = [], marks = [];
-function paintFav() { const f = isFav(cur), btn = $('#favbtn'); btn.innerHTML = ICON.star; btn.classList.toggle('star-on', f); btn.title = f ? 'Quitar de favoritos' : 'Añadir a favoritos' }
+function paintFav() { const f = isFav(cur), btn = $('#favbtn'); btn.innerHTML = ICON.star; btn.classList.toggle('star-on', f); btn.title = f ? T('Quitar de favoritos') : T('Añadir a favoritos') }
 $('#favbtn').onclick = () => setFav([cur], !isFav(cur));
 /* Regla de tiempo + marcadores de la sesión */
 function paintRuler() {
@@ -504,7 +533,7 @@ function paintRuler() {
   $('#ruler').replaceChildren(...ticks);
   const win = config?.marcador_segundos || 300;
   $('#marks').replaceChildren(...marks.map(m => {
-    const k = el('button', {className: 'mark', title: `Clip a los ${hms(m)} · clic para elegir los ${hms(Math.min(win, m))} anteriores`, style: `left:${m / duration * 100}%`});
+    const k = el('button', {className: 'mark', title: T('Clip a los {0} · clic para elegir los {1} anteriores', hms(m), hms(Math.min(win, m))), style: `left:${m / duration * 100}%`});
     k.dataset.t = m; return k;
   }));
 }
@@ -512,7 +541,7 @@ addEventListener('resize', () => { if (cur) paintRuler() });
 function pickMark(m) {
   const win = config?.marcador_segundos || 300;
   a = Math.max(0, m - win); b = Math.min(duration, m); video.currentTime = a; paint();
-  toast(`Seleccionados ${hms(b - a)} hasta el marcador de ${hms(m)}`);
+  toast(T('Seleccionados {0} hasta el marcador de {1}', hms(b - a), hms(m)));
 }
 function stop() { video.pause(); video.removeAttribute('src'); video.load(); tracks.forEach(t => { t.audio.pause(); t.audio.removeAttribute('src') }); tracks = []; cur = null }
 async function open_(name) {
@@ -531,7 +560,7 @@ async function open_(name) {
     range.oninput = () => { t.volume = range.value / 100; pct.textContent = range.value + '%'; volumes() };
     t.box = box;
     return el('div', {className: 'track'}, box, el('span', {textContent: t.name}), pct, range);
-  }) : [el('p', {className: 'hint', textContent: 'Este clip no tiene audio.'})]));
+  }) : [el('p', {className: 'hint', textContent: T('Este clip no tiene audio.')})]));
   show('view'); paintFav(); paintRuler(); paint();
 }
 function volumes() { tracks.forEach(t => t.audio.volume = t.on ? Math.min(t.volume, 1) : 0) }
@@ -539,7 +568,7 @@ function paint() {
   const p = x => (duration ? x / duration * 100 : 0) + '%';
   $('#sel').style.left = p(a); $('#sel').style.width = p(b - a);
   $('#h0').style.left = p(a); $('#h1').style.left = p(b); $('#head').style.left = p(video.currentTime);
-  $('#times').textContent = `${fmt(video.currentTime)} / ${fmt(duration)} · selección ${fmt(b - a)}`;
+  $('#times').textContent = `${fmt(video.currentTime)} / ${fmt(duration)} · ${T('selección')} ${fmt(b - a)}`;
 }
 const ready = () => !video.seeking && video.readyState >= 3;
 function sync(force) {
@@ -552,18 +581,18 @@ function sync(force) {
 function toggle() {
   if (!video.paused) return video.pause();
   if (video.currentTime < a || video.currentTime >= b - .05) video.currentTime = a;
-  video.play().catch(() => toast('No se puede reproducir este vídeo'));
+  video.play().catch(() => toast(T('No se puede reproducir este vídeo')));
 }
 function tick() {
   if (cur && !video.paused) { if (video.currentTime >= b) video.pause(); sync(); paint() }
   requestAnimationFrame(tick);
 }
-video.onplay = () => { $('#play').textContent = '❚❚ Pausa'; sync(true) };
-video.onpause = () => { $('#play').textContent = '▶ Reproducir'; sync() };
+video.onplay = () => { $('#play').textContent = T('❚❚ Pausa'); sync(true) };
+video.onpause = () => { $('#play').textContent = T('▶ Reproducir'); sync() };
 video.onseeked = () => { sync(true); paint() };
 video.onwaiting = () => tracks.forEach(t => t.audio.pause());
 video.onplaying = () => sync(true);
-video.onerror = () => toast('No se pudo leer el vídeo');
+video.onerror = () => toast(T('No se pudo leer el vídeo'));
 video.onclick = toggle; $('#play').onclick = toggle;
 function setA(x) { a = Math.max(0, Math.min(x, b - .5)); paint() }
 function setB(x) { b = Math.min(duration, Math.max(x, a + .5)); paint() }
@@ -577,13 +606,13 @@ $('#timeline').onpointermove = move;
 $('#timeline').onpointerup = () => drag = null;
 $('#mute').onclick = () => { tracks.forEach(t => { t.on = false; t.box.checked = false }); volumes() };
 $('#export').onclick = async () => {
-  const btn = $('#export'); btn.disabled = true; btn.textContent = 'Guardando…';
+  const btn = $('#export'); btn.disabled = true; btn.textContent = T('Guardando…');
   try {
     const r = await api('export', {name: cur, start: a, end: b, tracks: tracks.filter(t => t.on && t.volume > 0).map(t => [t.index, t.volume])});
-    toast('Guardado como ' + r.name); refresh();
-  } finally { btn.disabled = false; btn.textContent = 'Guardar copia editada' }
+    toast(T('Guardado como {0}', r.name)); refresh();
+  } finally { btn.disabled = false; btn.textContent = T('Guardar copia editada') }
 };
-$('#rename').onclick = async () => { const name = cur, new_name = $('#title').value; if (new_name.trim() === titleOf(name)) return toast('Ese ya es su nombre'); stop(); try { const r = await api('rename', {name, new_name}); toast('Renombrado'); await open_(r.name) } catch { await open_(name) } };
+$('#rename').onclick = async () => { const name = cur, new_name = $('#title').value; if (new_name.trim() === titleOf(name)) return toast(T('Ese ya es su nombre')); stop(); try { const r = await api('rename', {name, new_name}); toast(T('Renombrado')); await open_(r.name) } catch { await open_(name) } };
 $('#reveal').onclick = () => api('reveal', {name: cur});
 $('#share').onclick = () => shareDialog(cur);
 $('#delete').onclick = async () => { const name = cur; if (await remove(name)) { await refresh(true); show('library') } };
@@ -594,8 +623,8 @@ $('#tab-favs').onclick = () => { favView = true; show('library'); refresh(true) 
 /* Ajustes (se guardan solos) */
 async function loadMics() {
   const list = await api('mics'), sel = $('#micsel');
-  const opts = [['', 'Predeterminado de Windows'], ...list];
-  if (config.microfono_id && !list.some(m => m[0] === config.microfono_id)) opts.push([config.microfono_id, '(desconectado)']);
+  const opts = [['', T('Predeterminado de Windows')], ...list];
+  if (config.microfono_id && !list.some(m => m[0] === config.microfono_id)) opts.push([config.microfono_id, T('(desconectado)')]);
   sel.replaceChildren(...opts.map(([id, name]) => el('option', {value: id, textContent: name})));
   sel.value = config.microfono_id || '';
 }
@@ -606,7 +635,7 @@ let encs = null;
 async function loadEncoders() {
   if (!encs) encs = await api('encoders');
   const sel = $('#codecsel');
-  sel.replaceChildren(el('option', {value: 'auto', textContent: `Automático (${CODEC_NAMES[encs.mejor] || encs.mejor})`}),
+  sel.replaceChildren(el('option', {value: 'auto', textContent: T('Automático ({0})', CODEC_NAMES[encs.mejor] || encs.mejor)}),
     ...encs.lista.map(c => el('option', {value: c, textContent: CODEC_NAMES[c] || c})));
   sel.value = encs.lista.includes(config.codec) ? config.codec : 'auto';
 }
@@ -614,40 +643,42 @@ async function loadSettings() {
   config = await api('config'); paintSettings();
   loadEncoders().catch(() => {});
   api('version').then(r => $('#ver').textContent = 'v' + r.v).catch(() => {});
+  api('autostart').then(r => $('#autosel').value = r.mode).catch(() => {});
   api('admin').then(r => $('#admin').checked = r.on).catch(() => {});
   await loadMics();
   const w = await api('windows');
   $('#windows').replaceChildren(...w.map(([exe, title]) => el('option', {value: exe, textContent: `${title} (${exe})`})));
 }
 function paintSettings() {
+  $('#langsel').value = LANGS[config.idioma] ? config.idioma : '';
   $$('[data-c]').forEach(i => i.checked = config[i.dataset.c]);
   $$('[data-n]').forEach(i => i.value = config[i.dataset.n]);
   $$('[data-s]').forEach(i => i.value = config[i.dataset.s]);
   $$('[data-sn]').forEach(i => i.value = config[i.dataset.sn]);
   $$('[data-r]').forEach(i => { i.value = config[i.dataset.r]; $(`[data-rv="${i.dataset.r}"]`).textContent = i.value + '%' });
-  $$('.key').forEach(i => { i.textContent = config[i.dataset.k] || 'Sin tecla'; i.classList.remove('wait') });
+  $$('.key').forEach(i => { i.textContent = config[i.dataset.k] || T('Sin tecla'); i.classList.remove('wait') });
   $$('[data-clear]').forEach(i => i.hidden = !config[i.dataset.clear]);
   $('#pick').textContent = config.carpeta; $('#pick').title = config.carpeta;
   $('#custom').hidden = config.calidad !== 'personalizada';
   const mbMin = config.mbps * 7.5;
-  $('#ram').textContent = config.segundos === 0 ? `Graba toda la partida en disco: unos ${(mbMin * 60 / 1000).toFixed(1)} GB por hora. No usa RAM.`
-    : config.segundos > 60 ? `Se guarda en disco, no en RAM: unos ${Math.round(mbMin)} MB por minuto (${(mbMin * config.segundos / 60 / 1000).toFixed(1)} GB para ${config.segundos / 60} min).`
-    : `RAM del grabador: unos ${Math.round(config.segundos * config.mbps / 8)} MB (es el vídeo que se guarda en memoria).`;
+  $('#ram').textContent = config.segundos === 0 ? T('Graba toda la partida en disco: unos {0} GB por hora. No usa RAM.', (mbMin * 60 / 1000).toFixed(1))
+    : config.segundos > 60 ? T('Se guarda en disco, no en RAM: unos {0} MB por minuto ({1} GB para {2} min).', Math.round(mbMin), (mbMin * config.segundos / 60 / 1000).toFixed(1), config.segundos / 60)
+    : T('RAM del grabador: unos {0} MB (es el vídeo que se guarda en memoria).', Math.round(config.segundos * config.mbps / 8));
   const ses = config.segundos === 0;
-  $('#sesshint').textContent = ses ? 'Con tu tecla de clip se deja un marcador en la barra del vídeo. Al cerrar el juego la sesión se guarda sola.' : 'Elige «Sesión completa» en Vídeo → Duración del clip para grabar partidas enteras.';
+  $('#sesshint').textContent = ses ? T('Con tu tecla de clip se deja un marcador en la barra del vídeo. Al cerrar el juego la sesión se guarda sola.') : T('Elige «Sesión completa» en Vídeo → Duración del clip para grabar partidas enteras.');
   $('#s_toggle').disabled = $('#s_cut').disabled = !ses;
-  $('#s_toggle').textContent = lastStatus?.sesion?.activa ? '⏹ Parar sesión' : '⏺ Iniciar sesión';
+  $('#s_toggle').textContent = lastStatus?.sesion?.activa ? T('⏹ Parar sesión') : T('⏺ Iniciar sesión');
   $('#games').replaceChildren(...config.juegos.map(g => el('div', {className: 'item'}, g,
-    el('button', {textContent: 'Quitar', onclick: () => save({juegos: config.juegos.filter(x => x !== g)})}))));
+    el('button', {textContent: T('Quitar'), onclick: () => save({juegos: config.juegos.filter(x => x !== g)})}))));
 }
 async function save(change) {
-  try { await api('save_config', {config: {...config, ...change}}); config = await api('config'); toast('Guardado') } finally { paintSettings() }
+  try { await api('save_config', {config: {...config, ...change}}); config = await api('config'); toast(T('Guardado')) } finally { paintSettings() }
 }
 $$('[data-c]').forEach(i => i.onchange = () => save({[i.dataset.c]: i.checked}));
 $$('[data-n]').forEach(i => i.onchange = () => save({[i.dataset.n]: Math.round(+i.value || 0)}));
 $$('[data-r]').forEach(i => { i.oninput = () => $(`[data-rv="${i.dataset.r}"]`).textContent = i.value + '%'; i.onchange = () => save({[i.dataset.r]: +i.value}) });
-$('#report').onclick = async () => { await api('informe'); toast('Informe creado: informe-rustclip.txt (junto al programa)') };
-$('#admin').onchange = async e => { const r = await api('admin', {cmd: e.target.checked ? 'on' : 'off'}); e.target.checked = r.on; toast(r.on ? 'Se abrirá como administrador la próxima vez. Cierra RustClip (bandeja → Salir) y ábrelo de nuevo' : 'Ya no se abrirá como administrador') };
+$('#report').onclick = async () => { await api('informe'); toast(T('Informe creado: informe-rustclip.txt (junto al programa)')) };
+$('#admin').onchange = async e => { const r = await api('admin', {cmd: e.target.checked ? 'on' : 'off'}); e.target.checked = r.on; toast(r.on ? T('Se abrirá como administrador la próxima vez. Cierra RustClip (bandeja → Salir) y ábrelo de nuevo') : T('Ya no se abrirá como administrador')) };
 $('#testsound').onclick = () => api('test_sound');
 $$('[data-s]').forEach(i => i.onchange = () => save({[i.dataset.s]: i.value}));
 $$('[data-sn]').forEach(i => i.onchange = () => save({[i.dataset.sn]: +i.value}));
@@ -655,9 +686,18 @@ const command = cmd => api('comando', {cmd}).then(() => setTimeout(() => poll().
 $('#s_toggle').onclick = () => command('toggle'); $('#s_cut').onclick = () => command('cut');
 $('#sessbtn').onclick = () => command('toggle'); $('#cutbtn').onclick = () => command('cut');
 $$('[data-clear]').forEach(i => i.onclick = e => { e.preventDefault(); save({[i.dataset.clear]: ''}) });
-$$('.key').forEach(i => i.onclick = () => { capturing = i; i.textContent = 'Pulsa tecla o botón…'; i.classList.add('wait') });
+$$('.key').forEach(i => i.onclick = () => { capturing = i; i.textContent = T('Pulsa tecla o botón…'); i.classList.add('wait') });
+async function applyLang() {
+  await loadLang(); translateDom();
+  draw(); paintSettings(); poll().catch(() => {});
+  if (!$('#settings').hidden) { loadEncoders().catch(() => {}); loadMics().catch(() => {}) }
+  if (cur) { paintFav(); paintRuler(); paint() }
+  if (upInfo && !$('#upres').hidden) showUpdate(upInfo, $('#upres'));
+}
+$('#langsel').onchange = async e => { await save({idioma: e.target.value}); await applyLang() };
+$('#autosel').onchange = async e => { const r = await api('autostart', {cmd: e.target.value}); e.target.value = r.mode; toast(T(r.mode === 'no' ? 'RustClip ya no se abrirá con Windows' : r.mode === 'si' ? 'RustClip se abrirá con Windows' : 'RustClip se abrirá con Windows, minimizado en la bandeja')) };
 $('#micsel').onchange = e => save({microfono_id: e.target.value});
-$('#micrefresh').onclick = async () => { await loadMics(); toast('Entradas actualizadas') };
+$('#micrefresh').onclick = async () => { await loadMics(); toast(T('Entradas actualizadas')) };
 $('#pick').onclick = async () => { const {path} = await api('pick_folder'); if (path) save({carpeta: path}) };
 $('#add').onclick = () => { const g = $('#windows').value; if (g && !config.juegos.includes(g)) save({juegos: [...config.juegos, g]}) };
 $('#tab-settings').onclick = () => { show('settings'); loadSettings() };
@@ -700,33 +740,33 @@ addEventListener('keydown', e => {
 /* Actualizaciones */
 let upInfo = null;
 async function applyUpdate() {
-  modal([el('h2', {textContent: 'Actualizando…'}), el('p', {className: 'hint', textContent: 'Descargando la versión nueva. RustClip se cerrará y se abrirá solo en unos segundos.'}), el('div', {className: 'spin'})]);
+  modal([el('h2', {textContent: T('Actualizando…')}), el('p', {className: 'hint', textContent: T('Descargando la versión nueva. RustClip se cerrará y se abrirá solo en unos segundos.')}), el('div', {className: 'spin'})]);
   try { await api('update_apply') } catch { closeModal() }
 }
 function showUpdate(i, box) {
   box.hidden = false;
-  if (!i.nueva) { box.className = 'ok'; box.textContent = '✔ Tienes la última versión disponible'; return }
-  box.className = 'new'; box.replaceChildren(el('div', {textContent: `🔄 Actualización disponible: v${i.ultima}`}),
+  if (!i.nueva) { box.className = 'ok'; box.textContent = T('✔ Tienes la última versión disponible'); return }
+  box.className = 'new'; box.replaceChildren(el('div', {textContent: T('🔄 Actualización disponible: v{0}', i.ultima)}),
     ...(i.notas ? [el('small', {textContent: i.notas})] : []),
-    el('button', {textContent: '⬇ Actualizar ahora', disabled: !i.archivo, title: i.archivo ? '' : 'Esta versión no trae el archivo portable', onclick: applyUpdate}));
+    el('button', {textContent: T('⬇ Actualizar ahora'), disabled: !i.archivo, title: i.archivo ? '' : T('Esta versión no trae el archivo portable'), onclick: applyUpdate}));
 }
 async function checkUpdate(manual) {
   const box = $('#upres');
-  if (manual) { box.hidden = false; box.className = ''; box.textContent = 'Buscando…' }
-  try { upInfo = await api('update_check') } catch { if (manual) { box.className = ''; box.textContent = 'No se pudo comprobar (¿sin conexión?)' } return }
+  if (manual) { box.hidden = false; box.className = ''; box.textContent = T('Buscando…') }
+  try { upInfo = await api('update_check') } catch { if (manual) { box.className = ''; box.textContent = T('No se pudo comprobar (¿sin conexión?)') } return }
   $('#ver').textContent = 'v' + upInfo.actual;
   if (manual || upInfo.nueva) showUpdate(upInfo, box);
   return upInfo;
 }
 $('#upcheck').onclick = () => checkUpdate(true);
-(async () => {
+async function updatePrompt() {
   const i = await checkUpdate(false); if (!i?.nueva) return;
   try { if (sessionStorage.upskip === i.ultima) return } catch {}
-  modal([el('h2', {textContent: '🔄 Actualización disponible'}), el('p', {textContent: `Tienes RustClip v${i.actual} y ya está disponible la v${i.ultima}.`}),
+  modal([el('h2', {textContent: T('🔄 Actualización disponible')}), el('p', {textContent: T('Tienes RustClip v{0} y ya está disponible la v{1}.', i.actual, i.ultima)}),
     ...(i.notas ? [el('p', {className: 'hint', style: 'white-space:pre-wrap;max-height:140px;overflow:auto', textContent: i.notas})] : []),
-    el('p', {className: 'hint', textContent: '¿Quieres actualizar ahora? Se descarga, se reinicia y vuelve a abrirse solo.'}),
-    el('div', {className: 'actions'}, el('button', {textContent: 'Ahora no', onclick: () => { try { sessionStorage.upskip = i.ultima } catch {} closeModal() }}), el('button', {className: 'primary', textContent: 'Actualizar', onclick: applyUpdate}))]);
-})();
+    el('p', {className: 'hint', textContent: T('¿Quieres actualizar ahora? Se descarga, se reinicia y vuelve a abrirse solo.')}),
+    el('div', {className: 'actions'}, el('button', {textContent: T('Ahora no'), onclick: () => { try { sessionStorage.upskip = i.ultima } catch {} closeModal() }}), el('button', {className: 'primary', textContent: T('Actualizar'), onclick: applyUpdate}))]);
+}
 let lastStatus = null;
 async function poll() {
   const s = await api('status');
@@ -735,14 +775,14 @@ async function poll() {
   const ses = s.modo === 'sesion', act = s.sesion?.activa;
   e.className = s.grabando ? 'rec' : '';
   setHero(s.grabando && s.grabando !== 'Escritorio' ? (s.appid ? 'app' + s.appid : s.grabando) : '');
-  e.textContent = !s.activo ? 'Grabador apagado' : s.error ? s.error
-    : s.grabando ? (ses ? `Sesión: ${s.grabando} · ${hms(s.sesion.tiempo)}${s.sesion.marcadores ? ` · ${s.sesion.marcadores} 🚩` : ''}` : `Grabando: ${s.grabando}`)
-    : ses && s.hay_juego ? 'Sesión parada' : 'Esperando un juego';
+  e.textContent = !s.activo ? T('Grabador apagado') : s.error ? Tm(s.error)
+    : s.grabando ? (ses ? `${T('Sesión')}: ${s.grabando} · ${hms(s.sesion.tiempo)}${s.sesion.marcadores ? ` · ${s.sesion.marcadores} 🚩` : ''}` : `${T('Grabando')}: ${s.grabando}`)
+    : ses && s.hay_juego ? T('Sesión parada') : T('Esperando un juego');
   const showSess = !!s.activo && ses && (act || s.hay_juego);
   $('#sess').hidden = !showSess; $('#cutbtn').hidden = !act;
-  $('#sessbtn').textContent = act ? '⏹ Parar' : '⏺ Iniciar sesión';
-  if (config) $('#s_toggle').textContent = act ? '⏹ Parar sesión' : '⏺ Iniciar sesión';
+  $('#sessbtn').textContent = act ? T('⏹ Parar') : T('⏺ Iniciar sesión');
+  if (config) $('#s_toggle').textContent = act ? T('⏹ Parar sesión') : T('⏺ Iniciar sesión');
   if (!$('#library').hidden) refresh();
 }
-refresh(true); poll(); setInterval(() => poll().catch(() => {}), 3000); tick();
+loadLang().catch(() => {}).then(() => { translateDom(); refresh(true); poll(); updatePrompt(); setInterval(() => poll().catch(() => {}), 3000); tick() });
 </script></body></html>

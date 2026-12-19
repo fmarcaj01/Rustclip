@@ -36,6 +36,8 @@ pub struct Config {
     pub compartir_calidad: String,
     pub push_to_talk: bool,
     pub tecla_ptt: String,
+    /// "" = el del sistema; si no, es / en / fr / de / ru.
+    pub idioma: String,
     /// Segundo botón de push to talk (opcional).
     pub tecla_ptt2: String,
     pub sonido: bool,
@@ -78,6 +80,7 @@ impl Default for Config {
             compartir_calidad: "ligera".into(),
             push_to_talk: false,
             tecla_ptt: "V".into(),
+            idioma: String::new(),
             tecla_ptt2: String::new(),
             sonido: true,
             notificaciones: true,
@@ -132,7 +135,15 @@ pub fn bitrate(res: u32, fps: u32) -> u32 {
 }
 
 impl Config {
+    /// Idioma en uso: el elegido o, si no, el del sistema (inglés si no se reconoce).
+    pub fn lang(&self) -> String {
+        crate::i18n::resolve(&self.idioma)
+    }
+
     pub fn sanitize(mut self) -> Self {
+        if !crate::i18n::LANGS.contains(&self.idioma.as_str()) {
+            self.idioma.clear();
+        }
         self.segundos = snap(self.segundos, &DURACIONES, true);
         self.marcador_segundos = snap(self.marcador_segundos, &DURACIONES, false);
         let (res, fps) = match self.calidad.as_str() {

@@ -4,6 +4,7 @@
 mod buffer;
 mod clip;
 mod config;
+mod i18n;
 mod cover;
 mod library;
 mod update;
@@ -39,6 +40,13 @@ fn platform_admin(_set: Option<bool>) -> bool {
     return win::admin(_set);
     #[cfg(not(windows))]
     false
+}
+
+fn platform_autostart(_set: Option<&str>) -> String {
+    #[cfg(windows)]
+    return win::autostart(_set);
+    #[cfg(not(windows))]
+    "no".into()
 }
 
 fn platform_test_sound(_volume: u32) {

@@ -479,6 +479,11 @@ fn api(action: &str, r: Request) -> Result<Response> {
             crate::platform_reveal(&f, true);
             ok(json!({"path": f.to_string_lossy()}))
         }
+        "autostart" => ok(json!({"mode": crate::platform_autostart(if r.cmd.is_empty() { None } else { Some(r.cmd.as_str()) })})),
+        "lang" => {
+            let choice = config::Config::load().map(|c| c.idioma).unwrap_or_default();
+            ok(json!({"lang": crate::i18n::resolve(&choice), "table": crate::i18n::table()}))
+        }
         "admin" => ok(json!({"on": crate::platform_admin(if r.cmd.is_empty() { None } else { Some(r.cmd == "on") })})),
         "version" => ok(json!({"v": crate::log::VERSION})),
         "update_check" => {

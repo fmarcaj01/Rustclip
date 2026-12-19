@@ -1,0 +1,231 @@
+# español	en	fr	de	ru
+General	General	Général	Allgemein	Общие
+Idioma	Language	Langue	Sprache	Язык
+Automático	Automatic	Automatique	Automatisch	Автоматически
+Iniciar con Windows	Start with Windows	Démarrer avec Windows	Mit Windows starten	Запускать вместе с Windows
+No	No	Non	Nein	Нет
+Sí	Yes	Oui	Ja	Да
+Sí, minimizado en la bandeja	Yes, minimized to the tray	Oui, réduit dans la barre d'état	Ja, minimiert im Infobereich	Да, свернуто в трей
+«Minimizado» arranca RustClip en la bandeja, sin abrir la ventana.	“Minimized” starts RustClip in the tray without opening the window.	« Réduit » lance RustClip dans la barre d'état, sans ouvrir la fenêtre.	„Minimiert“ startet RustClip im Infobereich, ohne das Fenster zu öffnen.	«Свернуто» запускает RustClip в трее, не открывая окно.
+RustClip ya no se abrirá con Windows	RustClip will no longer start with Windows	RustClip ne démarrera plus avec Windows	RustClip startet nicht mehr mit Windows	RustClip больше не будет запускаться с Windows
+RustClip se abrirá con Windows	RustClip will start with Windows	RustClip démarrera avec Windows	RustClip startet mit Windows	RustClip будет запускаться с Windows
+RustClip se abrirá con Windows, minimizado en la bandeja	RustClip will start with Windows, minimized to the tray	RustClip démarrera avec Windows, réduit dans la barre d'état	RustClip startet mit Windows, minimiert im Infobereich	RustClip будет запускаться с Windows, свернутым в трей
+Clips	Clips	Clips	Clips	Клипы
+Favoritos	Favorites	Favoris	Favoriten	Избранное
+Ajustes	Settings	Paramètres	Einstellungen	Настройки
+Conectando…	Connecting…	Connexion…	Verbinden…	Подключение…
+Guarda la sesión entera y empieza otra	Saves the whole session and starts a new one	Enregistre toute la session et en démarre une autre	Speichert die ganze Sitzung und startet eine neue	Сохраняет всю сессию и начинает новую
+Guardar y empezar otra	Save and start another	Enregistrer et en démarrer une autre	Speichern und neue starten	Сохранить и начать новую
+Cambiar tema	Change theme	Changer de thème	Design wechseln	Сменить тему
+Buscar clip…	Search clips…	Rechercher un clip…	Clip suchen…	Поиск клипа…
+Abrir carpeta	Open folder	Ouvrir le dossier	Ordner öffnen	Открыть папку
+← Clips	← Clips	← Clips	← Clips	← Клипы
+Renombrar	Rename	Renommer	Umbenennen	Переименовать
+Favorito	Favorite	Favori	Favorit	Избранное
+▶ Reproducir	▶ Play	▶ Lire	▶ Abspielen	▶ Воспроизвести
+Inicio aquí (I)	Start here (I)	Début ici (I)	Start hier (I)	Начало здесь (I)
+Fin aquí (O)	End here (O)	Fin ici (O)	Ende hier (O)	Конец здесь (O)
+Audio	Audio	Audio	Audio	Звук
+Quitar todo el audio	Remove all audio	Supprimer tout l'audio	Gesamten Ton entfernen	Убрать весь звук
+Guardar copia editada	Save edited copy	Enregistrer la copie modifiée	Bearbeitete Kopie speichern	Сохранить изменённую копию
+El original no se toca. La copia lleva el recorte y las pistas tal como las oyes.	The original is untouched. The copy has the trim and the tracks exactly as you hear them.	L'original n'est pas modifié. La copie contient le découpage et les pistes comme vous les entendez.	Das Original bleibt unverändert. Die Kopie enthält den Schnitt und die Spuren so, wie du sie hörst.	Оригинал не меняется. В копии будут обрезка и дорожки так, как вы их слышите.
+Compartir…	Share…	Partager…	Teilen…	Поделиться…
+Mostrar en carpeta	Show in folder	Afficher dans le dossier	Im Ordner anzeigen	Показать в папке
+Borrar clip	Delete clip	Supprimer le clip	Clip löschen	Удалить клип
+Apariencia	Appearance	Apparence	Darstellung	Внешний вид
+Tema	Theme	Thème	Design	Тема
+Oscuro	Dark	Sombre	Dunkel	Тёмная
+Claro	Light	Clair	Hell	Светлая
+Color	Color	Couleur	Farbe	Цвет
+Luz de grabación	Recording light	Voyant d'enregistrement	Aufnahmeleuchte	Индикатор записи
+Avisos	Notifications	Notifications	Hinweise	Уведомления
+Sonido al guardar un clip	Sound when a clip is saved	Son à l'enregistrement d'un clip	Ton beim Speichern eines Clips	Звук при сохранении клипа
+Volumen del aviso	Notification volume	Volume de la notification	Hinweislautstärke	Громкость уведомления
+Probar	Test	Tester	Testen	Проверить
+Aviso en pantalla	On-screen notification	Notification à l'écran	Hinweis auf dem Bildschirm	Уведомление на экране
+Atajos de teclado	Keyboard shortcuts	Raccourcis clavier	Tastenkürzel	Горячие клавиши
+Guardar clip	Save clip	Enregistrer le clip	Clip speichern	Сохранить клип
+Marcar ventana como juego	Mark window as a game	Marquer la fenêtre comme jeu	Fenster als Spiel markieren	Отметить окно как игру
+Push to talk	Push to talk	Push-to-talk	Push-to-talk	Push-to-talk
+Quitar la tecla	Remove key	Retirer la touche	Taste entfernen	Убрать клавишу
+Push to talk (2º botón)	Push to talk (2nd button)	Push-to-talk (2e bouton)	Push-to-talk (2. Taste)	Push-to-talk (2-я кнопка)
+Guardar sesión y empezar otra	Save session and start another	Enregistrer la session et en démarrer une autre	Sitzung speichern und neue starten	Сохранить сессию и начать новую
+Ejecutar como administrador	Run as administrator	Exécuter en tant qu'administrateur	Als Administrator ausführen	Запускать от имени администратора
+Pulsa el botón y después la tecla o el botón del ratón (central o laterales). Esc cancela. Si las teclas no responden dentro de algún juego (por ejemplo LoL), activa el administrador y reinicia RustClip.	Click the button and then press the key or mouse button (middle or side). Esc cancels. If the keys don't respond inside some game (for example LoL), enable administrator and restart RustClip.	Cliquez sur le bouton puis appuyez sur la touche ou le bouton de la souris (central ou latéraux). Échap annule. Si les touches ne répondent pas dans certains jeux (par exemple LoL), activez l'administrateur et redémarrez RustClip.	Klicke auf die Schaltfläche und drücke dann die Taste oder Maustaste (mittlere oder seitliche). Esc bricht ab. Reagieren die Tasten in manchen Spielen nicht (z. B. LoL), aktiviere Administrator und starte RustClip neu.	Нажмите кнопку, затем нужную клавишу или кнопку мыши (средняя или боковая). Esc — отмена. Если клавиши не работают в какой-то игре (например, LoL), включите запуск от администратора и перезапустите RustClip.
+Vídeo	Video	Vidéo	Video	Видео
+Grabar el escritorio en vez del juego	Record the desktop instead of the game	Enregistrer le bureau au lieu du jeu	Desktop statt Spiel aufnehmen	Записывать рабочий стол вместо игры
+Monitor (0 = primero)	Monitor (0 = first)	Écran (0 = premier)	Monitor (0 = erster)	Монитор (0 = первый)
+Duración del clip	Clip length	Durée du clip	Clip-Länge	Длительность клипа
+15 segundos	15 seconds	15 secondes	15 Sekunden	15 секунд
+30 segundos	30 seconds	30 secondes	30 Sekunden	30 секунд
+1 minuto	1 minute	1 minute	1 Minute	1 минута
+5 minutos	5 minutes	5 minutes	5 Minuten	5 минут
+10 minutos	10 minutes	10 minutes	10 Minuten	10 минут
+20 minutos	20 minutes	20 minutes	20 Minuten	20 минут
+30 minutos	30 minutes	30 minutes	30 Minuten	30 минут
+Sesión completa	Full session	Session complète	Ganze Sitzung	Вся сессия
+Calidad	Quality	Qualité	Qualität	Качество
+480p · 15 fps	480p · 15 fps	480p · 15 ips	480p · 15 fps	480p · 15 к/с
+720p · 30 fps	720p · 30 fps	720p · 30 ips	720p · 30 fps	720p · 30 к/с
+1080p · 60 fps	1080p · 60 fps	1080p · 60 ips	1080p · 60 fps	1080p · 60 к/с
+Personalizada	Custom	Personnalisée	Benutzerdefiniert	Своя
+Resolución	Resolution	Résolution	Auflösung	Разрешение
+Codificador	Encoder	Encodeur	Encoder	Кодировщик
+Sesiones	Sessions	Sessions	Sitzungen	Сессии
+Empezar al abrir el juego	Start when the game opens	Démarrer à l'ouverture du jeu	Beim Öffnen des Spiels starten	Начинать при запуске игры
+Al pulsar un marcador, elegir los	When clicking a marker, select the previous	En cliquant sur un marqueur, sélectionner les	Beim Klick auf eine Markierung die vorherigen	При нажатии на метку выбирать предыдущие
+Micrófono	Microphone	Microphone	Mikrofon	Микрофон
+Grabar micrófono	Record microphone	Enregistrer le microphone	Mikrofon aufnehmen	Записывать микрофон
+Entrada	Input	Entrée	Eingang	Устройство
+Detectar de nuevo	Detect again	Détecter à nouveau	Erneut erkennen	Определить заново
+Volumen	Volume	Volume	Lautstärke	Громкость
+Supresión de ruido	Noise suppression	Suppression du bruit	Rauschunterdrückung	Шумоподавление
+Sensibilidad	Sensitivity	Sensibilité	Empfindlichkeit	Чувствительность
+Más audio	More audio	Plus d'audio	Mehr Audio	Дополнительно о звуке
+Micro sin efectos de Windows	Mic without Windows effects	Micro sans effets Windows	Mikrofon ohne Windows-Effekte	Микрофон без эффектов Windows
+Grabar el resto de sonidos	Record all other sounds	Enregistrer les autres sons	Alle anderen Töne aufnehmen	Записывать остальные звуки
+Retraso del audio (ms)	Audio delay (ms)	Décalage audio (ms)	Audioverzögerung (ms)	Задержка звука (мс)
+Guardado y enlaces	Saving and links	Enregistrement et liens	Speichern und Links	Сохранение и ссылки
+Carpeta de clips	Clips folder	Dossier des clips	Clip-Ordner	Папка клипов
+Duración del enlace	Link duration	Durée du lien	Link-Dauer	Срок действия ссылки
+72 horas	72 hours	72 heures	72 Stunden	72 часа
+Permanente	Permanent	Permanent	Dauerhaft	Постоянная
+Calidad del enlace	Link quality	Qualité du lien	Link-Qualität	Качество для ссылки
+Ligera (720p)	Light (720p)	Légère (720p)	Leicht (720p)	Лёгкое (720p)
+Original	Original	Original	Original	Оригинал
+Cualquiera con el enlace puede ver el clip.	Anyone with the link can watch the clip.	Toute personne disposant du lien peut voir le clip.	Jeder mit dem Link kann den Clip ansehen.	Любой, у кого есть ссылка, может посмотреть клип.
+Buscar actualizaciones	Check for updates	Rechercher des mises à jour	Nach Updates suchen	Проверить обновления
+Si algo falla	If something fails	En cas de problème	Wenn etwas schiefgeht	Если что-то не работает
+Crear informe	Create report	Créer un rapport	Bericht erstellen	Создать отчёт
+Genera un archivo con los errores y tus ajustes (sin rutas ni nombres) para mandárselo a quien te ayude.	Creates a file with the errors and your settings (without paths or names) to send to whoever is helping you.	Génère un fichier avec les erreurs et vos réglages (sans chemins ni noms) à envoyer à la personne qui vous aide.	Erstellt eine Datei mit den Fehlern und deinen Einstellungen (ohne Pfade oder Namen), die du an deinen Helfer schicken kannst.	Создаёт файл с ошибками и вашими настройками (без путей и имён), чтобы отправить тому, кто вам помогает.
+Mis juegos	My games	Mes jeux	Meine Spiele	Мои игры
+Los juegos de Steam, Riot, Epic, FiveM y los de pantalla completa se detectan solos. Añade aquí los que no.	Steam, Riot, Epic and FiveM games and fullscreen games are detected automatically. Add here the ones that aren't.	Les jeux Steam, Riot, Epic, FiveM et les jeux en plein écran sont détectés automatiquement. Ajoutez ici les autres.	Spiele von Steam, Riot, Epic, FiveM und Vollbildspiele werden automatisch erkannt. Füge hier die hinzu, die nicht erkannt werden.	Игры из Steam, Riot, Epic, FiveM и полноэкранные игры определяются сами. Добавьте здесь те, которые не определились.
+Añadir	Add	Ajouter	Hinzufügen	Добавить
+Seleccionar todos	Select all	Tout sélectionner	Alle auswählen	Выбрать все
+Borrar	Delete	Supprimer	Löschen	Удалить
+Quitar selección	Clear selection	Désélectionner	Auswahl aufheben	Снять выделение
+La tecla {0} la usa otro programa; cámbiala en Ajustes	The key {0} is used by another program; change it in Settings	La touche {0} est utilisée par un autre programme ; changez-la dans les Paramètres	Die Taste {0} wird von einem anderen Programm verwendet; ändere sie in den Einstellungen	Клавишу {0} использует другая программа; измените её в настройках
+Cancelar	Cancel	Annuler	Abbrechen	Отмена
+Compartir clip	Share clip	Partager le clip	Clip teilen	Поделиться клипом
+Copiar para Discord	Copy for Discord	Copier pour Discord	Für Discord kopieren	Копировать для Discord
+Prepara una copia de menos de 10 MB y la copia al portapapeles. Pégala en Discord con Ctrl+V.	Prepares a copy under 10 MB and copies it to the clipboard. Paste it in Discord with Ctrl+V.	Prépare une copie de moins de 10 Mo et la copie dans le presse-papiers. Collez-la dans Discord avec Ctrl+V.	Erstellt eine Kopie unter 10 MB und legt sie in die Zwischenablage. Füge sie in Discord mit Strg+V ein.	Готовит копию меньше 10 МБ и копирует её в буфер обмена. Вставьте её в Discord через Ctrl+V.
+Crear enlace	Create link	Créer un lien	Link erstellen	Создать ссылку
+Sube el clip y te da un enlace que se reproduce en Discord.	Uploads the clip and gives you a link that plays in Discord.	Envoie le clip et vous donne un lien qui se lit dans Discord.	Lädt den Clip hoch und gibt dir einen Link, der in Discord abgespielt wird.	Загружает клип и даёт ссылку, которая воспроизводится в Discord.
+Cerrar	Close	Fermer	Schließen	Закрыть
+Preparando copia para Discord…	Preparing copy for Discord…	Préparation de la copie pour Discord…	Kopie für Discord wird vorbereitet…	Подготовка копии для Discord…
+Copiado ({0} MB). Pégalo en Discord con Ctrl+V	Copied ({0} MB). Paste it in Discord with Ctrl+V	Copié ({0} Mo). Collez-le dans Discord avec Ctrl+V	Kopiert ({0} MB). Füge es in Discord mit Strg+V ein	Скопировано ({0} МБ). Вставьте в Discord через Ctrl+V
+Preparando el clip…	Preparing the clip…	Préparation du clip…	Clip wird vorbereitet…	Подготовка клипа…
+Subiendo…	Uploading…	Envoi…	Wird hochgeladen…	Загрузка…
+Se comprime para que suba rápido. Puedes cancelar cuando quieras.	It is compressed so it uploads quickly. You can cancel any time.	Il est compressé pour un envoi rapide. Vous pouvez annuler à tout moment.	Er wird komprimiert, damit er schnell hochgeladen wird. Du kannst jederzeit abbrechen.	Клип сжимается, чтобы быстро загрузиться. Можно отменить в любой момент.
+No se pudo crear el enlace	The link could not be created	Impossible de créer le lien	Der Link konnte nicht erstellt werden	Не удалось создать ссылку
+Copiar	Copy	Copier	Kopieren	Копировать
+¡Copiado!	Copied!	Copié !	Kopiert!	Скопировано!
+Enlace listo	Link ready	Lien prêt	Link bereit	Ссылка готова
+Pégalo en Discord y se reproduce directamente. Cualquiera con el enlace puede verlo.	Paste it in Discord and it plays directly. Anyone with the link can watch it.	Collez-le dans Discord et il se lit directement. Toute personne disposant du lien peut le voir.	Füge ihn in Discord ein und er wird direkt abgespielt. Jeder mit dem Link kann ihn ansehen.	Вставьте ссылку в Discord — клип воспроизведётся сразу. Любой, у кого есть ссылка, сможет его посмотреть.
+¿Borrar este clip?	Delete this clip?	Supprimer ce clip ?	Diesen Clip löschen?	Удалить этот клип?
+Se eliminarán de tu carpeta.	They will be removed from your folder.	Ils seront supprimés de votre dossier.	Sie werden aus deinem Ordner gelöscht.	Они будут удалены из вашей папки.
+{0} se eliminará de tu carpeta.	{0} will be removed from your folder.	{0} sera supprimé de votre dossier.	{0} wird aus deinem Ordner gelöscht.	{0} будет удалён из вашей папки.
+Clip borrado	Clip deleted	Clip supprimé	Clip gelöscht	Клип удалён
+Quitar {0} de favoritos	Remove {0} from favorites	Retirer {0} des favoris	{0} aus Favoriten entfernen	Убрать {0} из избранного
+Añadir {0} a favoritos	Add {0} to favorites	Ajouter {0} aux favoris	{0} zu Favoriten hinzufügen	Добавить {0} в избранное
+Borrar {0} clips	Delete {0} clips	Supprimer {0} clips	{0} Clips löschen	Удалить клипы ({0})
+Abrir y editar	Open and edit	Ouvrir et modifier	Öffnen und bearbeiten	Открыть и править
+Quitar de favoritos	Remove from favorites	Retirer des favoris	Aus Favoriten entfernen	Убрать из избранного
+Añadir a favoritos	Add to favorites	Ajouter aux favoris	Zu Favoriten hinzufügen	Добавить в избранное
+Otro color	Other color	Autre couleur	Andere Farbe	Другой цвет
+{0} clips en favoritos	{0} clips in favorites	{0} clips en favoris	{0} Clips in Favoriten	{0} клипов в избранном
+Añadido a favoritos	Added to favorites	Ajouté aux favoris	Zu Favoriten hinzugefügt	Добавлено в избранное
+Quitado de favoritos	Removed from favorites	Retiré des favoris	Aus Favoriten entfernt	Убрано из избранного
+1 clip seleccionado	1 clip selected	1 clip sélectionné	1 Clip ausgewählt	Выбран 1 клип
+{0} clips seleccionados	{0} clips selected	{0} clips sélectionnés	{0} Clips ausgewählt	Выбрано клипов: {0}
+★ Quitar favorito	★ Remove favorite	★ Retirer des favoris	★ Favorit entfernen	★ Убрать из избранного
+☆ Favorito	☆ Favorite	☆ Favori	☆ Favorit	☆ В избранное
+¿Borrar {0} clips?	Delete {0} clips?	Supprimer {0} clips ?	{0} Clips löschen?	Удалить клипы ({0})?
+{0} borrados, {1} con error	{0} deleted, {1} failed	{0} supprimés, {1} en erreur	{0} gelöscht, {1} mit Fehler	Удалено: {0}, с ошибкой: {1}
+{0} clips borrados	{0} clips deleted	{0} clips supprimés	{0} Clips gelöscht	Удалено клипов: {0}
+Todos los juegos	All games	Tous les jeux	Alle Spiele	Все игры
+Seleccionar todo el día	Select the whole day	Sélectionner toute la journée	Ganzen Tag auswählen	Выбрать весь день
+Compartir	Share	Partager	Teilen	Поделиться
+Seleccionar	Select	Sélectionner	Auswählen	Выбрать
+Sesión	Session	Session	Sitzung	Сессия
+{0} marcador	{0} marker	{0} marqueur	{0} Markierung	{0} метка
+{0} marcadores	{0} markers	{0} marqueurs	{0} Markierungen	Меток: {0}
+Aún no tienes favoritos. Pulsa la estrella de un clip.	You have no favorites yet. Click the star on a clip.	Vous n'avez pas encore de favoris. Cliquez sur l'étoile d'un clip.	Du hast noch keine Favoriten. Klicke auf den Stern eines Clips.	В избранном пока пусто. Нажмите на звезду у клипа.
+Ningún clip coincide con la búsqueda.	No clips match your search.	Aucun clip ne correspond à la recherche.	Kein Clip entspricht der Suche.	Нет клипов, подходящих под поиск.
+Aún no hay clips. Abre un juego y pulsa tu tecla de clip.	No clips yet. Open a game and press your clip key.	Pas encore de clips. Ouvrez un jeu et appuyez sur votre touche de clip.	Noch keine Clips. Öffne ein Spiel und drücke deine Clip-Taste.	Клипов пока нет. Запустите игру и нажмите клавишу клипа.
+Clip a los {0} · clic para elegir los {1} anteriores	Clip at {0} · click to select the previous {1}	Clip à {0} · cliquez pour sélectionner les {1} précédentes	Clip bei {0} · Klick wählt die vorherigen {1} aus	Клип на {0} · нажмите, чтобы выбрать предыдущие {1}
+Seleccionados {0} hasta el marcador de {1}	Selected {0} up to the marker at {1}	{0} sélectionnées jusqu'au marqueur de {1}	{0} bis zur Markierung bei {1} ausgewählt	Выбрано {0} до метки {1}
+Este clip no tiene audio.	This clip has no audio.	Ce clip n'a pas d'audio.	Dieser Clip hat keinen Ton.	В этом клипе нет звука.
+selección	selection	sélection	Auswahl	выделено
+No se puede reproducir este vídeo	This video can't be played	Impossible de lire cette vidéo	Dieses Video kann nicht abgespielt werden	Не удаётся воспроизвести это видео
+❚❚ Pausa	❚❚ Pause	❚❚ Pause	❚❚ Pause	❚❚ Пауза
+No se pudo leer el vídeo	The video could not be read	Impossible de lire la vidéo	Das Video konnte nicht gelesen werden	Не удалось прочитать видео
+Guardando…	Saving…	Enregistrement…	Wird gespeichert…	Сохранение…
+Guardado como {0}	Saved as {0}	Enregistré sous {0}	Gespeichert als {0}	Сохранено как {0}
+Ese ya es su nombre	That is already its name	C'est déjà son nom	Das ist bereits der Name	Это уже его имя
+Renombrado	Renamed	Renommé	Umbenannt	Переименовано
+Predeterminado de Windows	Windows default	Par défaut de Windows	Windows-Standard	По умолчанию в Windows
+(desconectado)	(disconnected)	(déconnecté)	(getrennt)	(отключено)
+Automático ({0})	Automatic ({0})	Automatique ({0})	Automatisch ({0})	Автоматически ({0})
+Sin tecla	No key	Aucune touche	Keine Taste	Нет клавиши
+Graba toda la partida en disco: unos {0} GB por hora. No usa RAM.	Records the whole match to disk: about {0} GB per hour. Uses no RAM.	Enregistre toute la partie sur le disque : environ {0} Go par heure. N'utilise pas de RAM.	Nimmt das ganze Spiel auf die Festplatte auf: etwa {0} GB pro Stunde. Benötigt keinen RAM.	Записывает всю игру на диск: около {0} ГБ в час. Оперативную память не использует.
+Se guarda en disco, no en RAM: unos {0} MB por minuto ({1} GB para {2} min).	Stored on disk, not in RAM: about {0} MB per minute ({1} GB for {2} min).	Stocké sur le disque, pas en RAM : environ {0} Mo par minute ({1} Go pour {2} min).	Wird auf der Festplatte gespeichert, nicht im RAM: etwa {0} MB pro Minute ({1} GB für {2} Min.).	Хранится на диске, а не в ОЗУ: около {0} МБ в минуту ({1} ГБ на {2} мин).
+RAM del grabador: unos {0} MB (es el vídeo que se guarda en memoria).	Recorder RAM: about {0} MB (the video kept in memory).	RAM de l'enregistreur : environ {0} Mo (la vidéo gardée en mémoire).	RAM des Rekorders: etwa {0} MB (das im Speicher gehaltene Video).	ОЗУ рекордера: около {0} МБ (видео, хранящееся в памяти).
+Con tu tecla de clip se deja un marcador en la barra del vídeo. Al cerrar el juego la sesión se guarda sola.	Your clip key leaves a marker on the video bar. When you close the game the session is saved automatically.	Votre touche de clip laisse un marqueur sur la barre de la vidéo. À la fermeture du jeu, la session est enregistrée automatiquement.	Mit deiner Clip-Taste setzt du eine Markierung in der Videoleiste. Beim Schließen des Spiels wird die Sitzung automatisch gespeichert.	Клавиша клипа ставит метку на полосе видео. При закрытии игры сессия сохраняется автоматически.
+Elige «Sesión completa» en Vídeo → Duración del clip para grabar partidas enteras.	Choose “Full session” under Video → Clip length to record whole matches.	Choisissez « Session complète » dans Vidéo → Durée du clip pour enregistrer des parties entières.	Wähle „Ganze Sitzung“ unter Video → Clip-Länge, um ganze Spiele aufzunehmen.	Выберите «Вся сессия» в разделе Видео → Длительность клипа, чтобы записывать игры целиком.
+⏹ Parar sesión	⏹ Stop session	⏹ Arrêter la session	⏹ Sitzung beenden	⏹ Остановить сессию
+⏺ Iniciar sesión	⏺ Start session	⏺ Démarrer la session	⏺ Sitzung starten	⏺ Начать сессию
+⏹ Parar	⏹ Stop	⏹ Arrêter	⏹ Beenden	⏹ Стоп
+Quitar	Remove	Retirer	Entfernen	Убрать
+Guardado	Saved	Enregistré	Gespeichert	Сохранено
+Informe creado: informe-rustclip.txt (junto al programa)	Report created: informe-rustclip.txt (next to the program)	Rapport créé : informe-rustclip.txt (à côté du programme)	Bericht erstellt: informe-rustclip.txt (neben dem Programm)	Отчёт создан: informe-rustclip.txt (рядом с программой)
+Se abrirá como administrador la próxima vez. Cierra RustClip (bandeja → Salir) y ábrelo de nuevo	It will open as administrator next time. Close RustClip (tray → Exit) and open it again	Il s'ouvrira en administrateur la prochaine fois. Fermez RustClip (barre d'état → Quitter) et rouvrez-le	Beim nächsten Mal wird es als Administrator geöffnet. Beende RustClip (Infobereich → Beenden) und öffne es erneut	В следующий раз приложение откроется от имени администратора. Закройте RustClip (трей → Выход) и откройте снова
+Ya no se abrirá como administrador	It will no longer open as administrator	Il ne s'ouvrira plus en administrateur	Es wird nicht mehr als Administrator geöffnet	Больше не будет запускаться от имени администратора
+Pulsa tecla o botón…	Press a key or button…	Appuyez sur une touche ou un bouton…	Taste oder Maustaste drücken…	Нажмите клавишу или кнопку…
+Entradas actualizadas	Inputs refreshed	Entrées actualisées	Eingänge aktualisiert	Устройства обновлены
+Actualizando…	Updating…	Mise à jour…	Wird aktualisiert…	Обновление…
+Descargando la versión nueva. RustClip se cerrará y se abrirá solo en unos segundos.	Downloading the new version. RustClip will close and reopen by itself in a few seconds.	Téléchargement de la nouvelle version. RustClip va se fermer et se rouvrir tout seul dans quelques secondes.	Die neue Version wird heruntergeladen. RustClip schließt sich und öffnet sich in wenigen Sekunden von selbst wieder.	Скачивается новая версия. RustClip закроется и через несколько секунд откроется снова.
+✔ Tienes la última versión disponible	✔ You have the latest version	✔ Vous avez la dernière version	✔ Du hast die neueste Version	✔ У вас последняя версия
+🔄 Actualización disponible: v{0}	🔄 Update available: v{0}	🔄 Mise à jour disponible : v{0}	🔄 Update verfügbar: v{0}	🔄 Доступно обновление: v{0}
+⬇ Actualizar ahora	⬇ Update now	⬇ Mettre à jour maintenant	⬇ Jetzt aktualisieren	⬇ Обновить сейчас
+Esta versión no trae el archivo portable	This release has no portable file	Cette version n'a pas de fichier portable	Diese Version enthält keine portable Datei	В этой версии нет портативного файла
+Buscando…	Checking…	Recherche…	Suche läuft…	Проверка…
+No se pudo comprobar (¿sin conexión?)	Couldn't check (no connection?)	Vérification impossible (pas de connexion ?)	Prüfung nicht möglich (keine Verbindung?)	Не удалось проверить (нет подключения?)
+🔄 Actualización disponible	🔄 Update available	🔄 Mise à jour disponible	🔄 Update verfügbar	🔄 Доступно обновление
+Tienes RustClip v{0} y ya está disponible la v{1}.	You have RustClip v{0} and v{1} is now available.	Vous avez RustClip v{0} et la v{1} est disponible.	Du hast RustClip v{0}, und v{1} ist jetzt verfügbar.	У вас RustClip v{0}, доступна версия v{1}.
+¿Quieres actualizar ahora? Se descarga, se reinicia y vuelve a abrirse solo.	Update now? It downloads, restarts and reopens by itself.	Mettre à jour maintenant ? Le programme se télécharge, redémarre et se rouvre tout seul.	Jetzt aktualisieren? Es wird heruntergeladen, neu gestartet und öffnet sich von selbst wieder.	Обновить сейчас? Оно скачается, перезапустится и откроется само.
+Ahora no	Not now	Pas maintenant	Jetzt nicht	Не сейчас
+Actualizar	Update	Mettre à jour	Aktualisieren	Обновить
+Grabador apagado	Recorder off	Enregistreur désactivé	Rekorder aus	Рекордер выключен
+Grabando	Recording	Enregistrement	Aufnahme	Запись
+Sesión parada	Session stopped	Session arrêtée	Sitzung gestoppt	Сессия остановлена
+Esperando un juego	Waiting for a game	En attente d'un jeu	Warte auf ein Spiel	Ожидание игры
+Abrir RustClip	Open RustClip	Ouvrir RustClip	RustClip öffnen	Открыть RustClip
+Parar / iniciar sesión	Stop / start session	Arrêter / démarrer la session	Sitzung beenden / starten	Остановить / начать сессию
+Salir	Exit	Quitter	Beenden	Выход
+Marcador añadido	Marker added	Marqueur ajouté	Markierung hinzugefügt	Метка добавлена
+No hay ninguna sesión grabándose	No session is being recorded	Aucune session n'est en cours d'enregistrement	Es wird keine Sitzung aufgenommen	Сейчас ни одна сессия не записывается
+No hay nada que guardar: abre un juego primero	Nothing to save: open a game first	Rien à enregistrer : ouvrez d'abord un jeu	Nichts zu speichern: öffne zuerst ein Spiel	Нечего сохранять: сначала запустите игру
+Clip guardado	Clip saved	Clip enregistré	Clip gespeichert	Клип сохранён
+No se pudo guardar el clip	The clip could not be saved	Impossible d'enregistrer le clip	Der Clip konnte nicht gespeichert werden	Не удалось сохранить клип
+Guardando la sesión…	Saving the session…	Enregistrement de la session…	Sitzung wird gespeichert…	Сохранение сессии…
+Sesión guardada	Session saved	Session enregistrée	Sitzung gespeichert	Сессия сохранена
+No se pudo guardar la sesión	The session could not be saved	Impossible d'enregistrer la session	Die Sitzung konnte nicht gespeichert werden	Не удалось сохранить сессию
+Pon la duración en «Sesión completa» (Ajustes) para grabar sesiones	Set the length to “Full session” (Settings) to record sessions	Réglez la durée sur « Session complète » (Paramètres) pour enregistrer des sessions	Stelle die Länge auf „Ganze Sitzung“ (Einstellungen), um Sitzungen aufzunehmen	Выберите длительность «Вся сессия» (Настройки), чтобы записывать сессии
+No hay ningún juego abierto	No game is open	Aucun jeu n'est ouvert	Es ist kein Spiel geöffnet	Нет запущенной игры
+Sesión iniciada	Session started	Session démarrée	Sitzung gestartet	Сессия начата
+No encuentro ffmpeg.exe. Ejecuta instalar-ffmpeg.bat primero.	ffmpeg.exe not found. Run instalar-ffmpeg.bat first.	ffmpeg.exe introuvable. Exécutez d'abord instalar-ffmpeg.bat.	ffmpeg.exe nicht gefunden. Führe zuerst instalar-ffmpeg.bat aus.	ffmpeg.exe не найден. Сначала запустите instalar-ffmpeg.bat.
+Tu ffmpeg.exe es antiguo. Bórralo y ejecuta instalar-ffmpeg.bat.	Your ffmpeg.exe is outdated. Delete it and run instalar-ffmpeg.bat.	Votre ffmpeg.exe est trop ancien. Supprimez-le et exécutez instalar-ffmpeg.bat.	Deine ffmpeg.exe ist veraltet. Lösche sie und führe instalar-ffmpeg.bat aus.	Ваш ffmpeg.exe устарел. Удалите его и запустите instalar-ffmpeg.bat.
+nombre no válido	invalid name	nom non valide	ungültiger Name	недопустимое имя
+el final tiene que ser mayor que el inicio	the end must be after the start	la fin doit être après le début	das Ende muss nach dem Anfang liegen	конец должен быть позже начала
+las teclas no pueden repetirse	keys can't be repeated	les touches ne peuvent pas se répéter	Tasten dürfen sich nicht wiederholen	клавиши не должны повторяться
+escribe un nombre	enter a name	saisissez un nom	gib einen Namen ein	введите имя
+ya existe un clip con ese nombre	a clip with that name already exists	un clip portant ce nom existe déjà	ein Clip mit diesem Namen existiert bereits	клип с таким именем уже существует
+no se pudo reducir el clip a menos de 10 MB	the clip couldn't be reduced below 10 MB	impossible de réduire le clip sous 10 Mo	der Clip konnte nicht auf unter 10 MB verkleinert werden	не удалось уменьшить клип до 10 МБ
+cancelado	cancelled	annulé	abgebrochen	отменено
+ya hay una subida en curso	an upload is already in progress	un envoi est déjà en cours	es läuft bereits ein Upload	загрузка уже идёт
+no se pudo ejecutar curl (viene con Windows 10/11)	couldn't run curl (it ships with Windows 10/11)	impossible d'exécuter curl (fourni avec Windows 10/11)	curl konnte nicht ausgeführt werden (ist in Windows 10/11 enthalten)	не удалось запустить curl (он входит в Windows 10/11)
+sin conexión con GitHub	no connection to GitHub	pas de connexion à GitHub	keine Verbindung zu GitHub	нет соединения с GitHub
+ya tienes la última versión	you already have the latest version	vous avez déjà la dernière version	du hast bereits die neueste Version	у вас уже последняя версия
+no se pudo descargar la actualización	the update couldn't be downloaded	impossible de télécharger la mise à jour	das Update konnte nicht heruntergeladen werden	не удалось скачать обновление
+el archivo descargado no es válido	the downloaded file isn't valid	le fichier téléchargé n'est pas valide	die heruntergeladene Datei ist ungültig	скачанный файл недействителен

@@ -84,3 +84,8 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 
 ## v1.0.5
 - Push to talk con dos botones: una segunda tecla opcional («Push to talk (2º botón)»); el micro suena si mantienes cualquiera de las dos.
+
+## v1.0.6
+- Idiomas: English, Español, Français, Deutsch y Русский (Ajustes → General). Por defecto el del sistema; si no se reconoce, inglés. Textos en `src/lang.tsv`.
+- «Iniciar con Windows» dentro de la app: No / Sí / Sí, minimizado en la bandeja.
+- README en inglés y español; licencia MIT.

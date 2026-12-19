@@ -96,6 +96,39 @@ pub fn admin(set: Option<bool>) -> bool {
     reg(&["query", LAYERS, "/v", &exe]).is_some_and(|o| o.contains("RUNASADMIN"))
 }
 
+const RUN: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+fn startup_shortcut() -> Option<std::path::PathBuf> {
+    std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join(r"Microsoft\Windows\Start Menu\Programs\Startup\RustClip.lnk"))
+}
+
+/// Iniciar con Windows: "no", "si" (abre la ventana) o "minimizado" (solo la bandeja).
+pub fn autostart(set: Option<&str>) -> String {
+    let Ok(exe) = std::env::current_exe() else { return "no".into() };
+    if let Some(mode) = set {
+        // El acceso directo que crea el instalador se sustituye por esta opción.
+        if let Some(l) = startup_shortcut() {
+            let _ = std::fs::remove_file(l);
+        }
+        match mode {
+            "si" => {
+                reg(&["add", RUN, "/v", "RustClip", "/t", "REG_SZ", "/d", &format!("\"{}\"", exe.display()), "/f"]);
+            }
+            "minimizado" => {
+                reg(&["add", RUN, "/v", "RustClip", "/t", "REG_SZ", "/d", &format!("\"{}\" --minimizado", exe.display()), "/f"]);
+            }
+            _ => {
+                reg(&["delete", RUN, "/v", "RustClip", "/f"]);
+            }
+        }
+    }
+    match reg(&["query", RUN, "/v", "RustClip"]) {
+        Some(o) if o.contains("RustClip") => if o.contains("--minimizado") { "minimizado" } else { "si" }.into(),
+        _ if startup_shortcut().is_some_and(|l| l.exists()) => "minimizado".into(),
+        _ => "no".into(),
+    }
+}
+
 pub fn message(text: &str) {
     unsafe {
         MessageBoxW(None, &HSTRING::from(text), w!("RustClip"), MB_OK | MB_ICONWARNING);
@@ -157,9 +190,9 @@ fn daemon() -> anyhow::Result<()> {
     let filters = clip::ffmpeg()
         .arg("-filters")
         .output()
-        .map_err(|_| anyhow::anyhow!("No encuentro ffmpeg.exe. Ejecuta instalar-ffmpeg.bat primero."))?;
+        .map_err(|_| anyhow::anyhow!(crate::i18n::tr(&cfg.lang(), "No encuentro ffmpeg.exe. Ejecuta instalar-ffmpeg.bat primero.")))?;
     if !String::from_utf8_lossy(&filters.stdout).contains("gfxcapture") {
-        anyhow::bail!("Tu ffmpeg.exe es antiguo. Bórralo y ejecuta instalar-ffmpeg.bat.");
+        anyhow::bail!(crate::i18n::tr(&cfg.lang(), "Tu ffmpeg.exe es antiguo. Bórralo y ejecuta instalar-ffmpeg.bat."));
     }
     std::fs::create_dir_all(&cfg.carpeta)?;
     let root = config::base_dir().join("buffer");
@@ -187,10 +220,11 @@ fn daemon() -> anyhow::Result<()> {
     game::spawn(&shared);
 
     let menu = Menu::new();
-    let app = MenuItem::new("Abrir RustClip", true, None);
+    let lang = shared.config.read().unwrap().lang();
+    let app = MenuItem::new(crate::i18n::tr(&lang, "Abrir RustClip"), true, None);
     let save = MenuItem::new("Guardar clip", true, None);
-    let sess = MenuItem::new("Parar / iniciar sesión", true, None);
-    let quit = MenuItem::new("Salir", true, None);
+    let sess = MenuItem::new(crate::i18n::tr(&lang, "Parar / iniciar sesión"), true, None);
+    let quit = MenuItem::new(crate::i18n::tr(&lang, "Salir"), true, None);
     menu.append_items(&[&app, &save, &sess, &quit])?;
     {
         let shared = shared.clone();
@@ -491,7 +525,7 @@ fn mic_options(cfg: &Config) -> clip::MicOptions {
 }
 
 fn tell(cfg: &Config, text: &str, ok: bool, sound: bool) {
-    toast::notify(text, ok, cfg.sonido && sound, cfg.notificaciones, cfg.volumen_aviso);
+    toast::notify(&crate::i18n::tr(&cfg.lang(), text), ok, cfg.sonido && sound, cfg.notificaciones, cfg.volumen_aviso);
 }
 
 fn clock(secs: f64) -> String {
