@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rustclip"
+version = "1.0.0"
+description = "Instalador de RustClip, alternativa ligera a Medal.tv para Windows"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+classifiers = ["Operating System :: Microsoft :: Windows"]
+
+[project.urls]
+Homepage = "https://github.com/fmarcaj01/Rustclip"
+
+[project.scripts]
+rustclip = "rustclip_pip:abrir"
+rustclip-install = "rustclip_pip:instalar"
+
+[tool.setuptools]
+packages = ["rustclip_pip"]

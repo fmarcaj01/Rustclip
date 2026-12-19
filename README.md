@@ -3,6 +3,14 @@
 Alternativa ligera a Medal.tv, hecha en Rust para Windows. Graba **solo la ventana del juego** (en ventana, sin bordes o pantalla completa), guarda los últimos segundos o minutos con una tecla y trae su propia biblioteca para recortar, compartir y organizar los clips.
 
 ## Instalar
+### Con pip (lo más fácil)
+```
+pip install rustclip
+rustclip-install
+```
+`rustclip-install` descarga el último instalador y lo abre; después, el comando `rustclip` abre la app.
+
+### A mano
 Descarga la última versión desde [Releases](../../releases):
 
 - **`RustClip-Setup-x.y.z.exe`**: instalador (sin permisos de administrador). Descarga FFmpeg solo, crea accesos directos y, si quieres, arranca con Windows en la bandeja.
@@ -22,6 +30,9 @@ Requisitos: Windows 10/11 (versión 1903 o posterior) con WebView2 (ya viene con
 - **Compartir**: copia para Discord (menos de 10 MB) o enlace.
 - Avisos con sonido y notificación, tema claro/oscuro, colores y luz de grabación personalizables.
 
+## Actualizar
+La app avisa sola al abrirla cuando hay versión nueva (Ajustes → **Buscar actualizaciones**). Si algo se queda a medias, el `actualizar.log` junto al exe dice qué pasó.
+
 ## Si algo falla
 Ajustes → Guardado y enlaces → **Crear informe**. Genera `informe-rustclip.txt` (sin rutas personales) para adjuntarlo en un [issue](../../issues). Los errores también se guardan en `rustclip.log`.
 
@@ -29,6 +40,9 @@ Ajustes → Guardado y enlaces → **Crear informe**. Genera `informe-rustclip.t
 Rust estable. En Windows: `cargo build --release`. Desde Linux: target `x86_64-pc-windows-gnu` con mingw-w64. `WebView2Loader.dll` (del crate `webview2-com-sys`) va junto al exe. El instalador se genera con NSIS: `makensis installer/rustclip.nsi`.
 
 Detalles técnicos: captura con Windows Graphics Capture (`gfxcapture` de FFmpeg), audio por WASAPI (loopback por proceso), interfaz en WebView2 servida por un servidor local con token.
+
+## Paquete de pip
+En `pip/` está el paquete `rustclip` de PyPI (solo descarga el instalador del último release, no hay que republicarlo con cada versión). Para publicarlo: `cd pip && python -m build && twine upload dist/*`.
 
 ## Publicar una versión nueva (para quien mantiene el proyecto)
 1. Sube el número de `version` en `Cargo.toml` (por ejemplo `1.0.2`) y compila.
