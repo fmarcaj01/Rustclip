@@ -2,6 +2,8 @@
 
 **English** · [Español](#español)
 
+[![PyPI](https://img.shields.io/pypi/v/rustclip)](https://pypi.org/project/rustclip/) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A lightweight alternative to Medal.tv, written in Rust for Windows. It records **only the game window** (windowed, borderless or fullscreen), saves the last seconds or minutes with a hotkey, and comes with its own library to trim, share and organize your clips.
 
 ## Install
@@ -11,6 +13,7 @@ pip install rustclip
 rustclip-install
 ```
 `rustclip-install` downloads the latest installer and opens it; afterwards the `rustclip` command launches the app.
+Package on PyPI: <https://pypi.org/project/rustclip/>. If Windows says the command isn't recognized (the Python `Scripts` folder isn't on your PATH), run this instead: `python -c "import rustclip_pip; rustclip_pip.instalar()"`.
 
 ### Manually
 Download the latest version from [Releases](../../releases):
@@ -74,6 +77,7 @@ pip install rustclip
 rustclip-install
 ```
 `rustclip-install` descarga el último instalador y lo abre; después, el comando `rustclip` abre la app.
+Paquete en PyPI: <https://pypi.org/project/rustclip/>. Si Windows dice que el comando no se reconoce (la carpeta `Scripts` de Python no está en el PATH), usa esto: `python -c "import rustclip_pip; rustclip_pip.instalar()"`.
 
 ### A mano
 Descarga la última versión desde [Releases](../../releases):
