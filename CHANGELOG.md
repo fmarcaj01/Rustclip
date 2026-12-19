@@ -81,3 +81,6 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 
 ## v1.0.4
 - Actualizador más robusto: el script que reabre la app ya no se lanza «desacoplado» (fallaba en algunos PCs), siempre intenta reabrir y deja `actualizar.log` junto al exe.
+
+## v1.0.5
+- Push to talk con dos botones: una segunda tecla opcional («Push to talk (2º botón)»); el micro suena si mantienes cualquiera de las dos.

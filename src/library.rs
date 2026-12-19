@@ -385,8 +385,10 @@ fn api(action: &str, r: Request) -> Result<Response> {
             let a = config::parse_key(&new.tecla_clip).map_err(anyhow::Error::msg)?;
             let b = config::parse_key(&new.tecla_marcar_juego).map_err(anyhow::Error::msg)?;
             // Push to talk y «guardar sesión» pueden quedarse sin tecla (cadena vacía).
-            if !new.tecla_ptt.is_empty() {
-                config::parse_key_any(&new.tecla_ptt).map_err(anyhow::Error::msg)?;
+            for k in [&new.tecla_ptt, &new.tecla_ptt2] {
+                if !k.is_empty() {
+                    config::parse_key_any(k).map_err(anyhow::Error::msg)?;
+                }
             }
             let mut keys = vec![a, b];
             if !new.tecla_sesion.is_empty() {

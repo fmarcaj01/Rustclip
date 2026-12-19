@@ -49,10 +49,13 @@ fn talking(shared: &Shared) -> bool {
     if !cfg.push_to_talk {
         return true;
     }
-    // Sin tecla asignada, el micro no se silencia.
-    cfg.tecla_ptt.is_empty()
-        || crate::config::parse_key_any(&cfg.tecla_ptt)
-        .is_ok_and(|(_, vk)| unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(vk as i32) } < 0)
+    // Sin ninguna tecla asignada, el micro no se silencia; con una o dos, suena si se mantiene cualquiera.
+    let keys: Vec<_> = [&cfg.tecla_ptt, &cfg.tecla_ptt2].into_iter().filter(|k| !k.is_empty()).collect();
+    keys.is_empty()
+        || keys.iter().any(|k| {
+            crate::config::parse_key_any(k)
+                .is_ok_and(|(_, vk)| unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(vk as i32) } < 0)
+        })
 }
 
 fn capture(shared: &Shared, src: Source, t: (u32, bool)) -> Res<()> {

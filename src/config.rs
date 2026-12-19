@@ -36,6 +36,8 @@ pub struct Config {
     pub compartir_calidad: String,
     pub push_to_talk: bool,
     pub tecla_ptt: String,
+    /// Segundo botón de push to talk (opcional).
+    pub tecla_ptt2: String,
     pub sonido: bool,
     pub notificaciones: bool,
     /// "temporal" (72 h) o "permanente"
@@ -76,6 +78,7 @@ impl Default for Config {
             compartir_calidad: "ligera".into(),
             push_to_talk: false,
             tecla_ptt: "V".into(),
+            tecla_ptt2: String::new(),
             sonido: true,
             notificaciones: true,
             compartir: "temporal".into(),
