@@ -104,7 +104,7 @@ pub fn apply() -> Result<()> {
         .arg(&script)
         .arg("-Dir")
         .arg(&dir)
-        .creation_flags(0x0800_0000 | 0x0000_0008)
+        .creation_flags(0x0800_0000 | 0x0000_0200)
         .spawn()
         .context("no se pudo lanzar el actualizador")?;
     crate::log::info(&format!("actualizando de {} a {}", info.current, info.latest));

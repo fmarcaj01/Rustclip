@@ -78,3 +78,6 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 
 ## v1.0.3
 - Atajos: junto a «Push to talk» y «Guardar sesión y empezar otra» hay una ✕ para quitar la tecla (queda «Sin tecla»; sin tecla de push to talk el micro no se silencia). «Guardar clip» y «Marcar ventana» no se pueden quitar, solo cambiar.
+
+## v1.0.4
+- Actualizador más robusto: el script que reabre la app ya no se lanza «desacoplado» (fallaba en algunos PCs), siempre intenta reabrir y deja `actualizar.log` junto al exe.
