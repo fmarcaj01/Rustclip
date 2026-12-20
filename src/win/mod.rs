@@ -337,7 +337,15 @@ fn write_status(shared: &Shared) {
         "appid": appid,
         "error": *shared.error.lock().unwrap(),
     });
-    let _ = std::fs::write(config::base_dir().join("estado.json"), status.to_string());
+    // Solo se escribe si algo cambió (o cada pocos segundos, para que la ventana vea que sigue vivo).
+    static LAST: Mutex<(String, Option<Instant>)> = Mutex::new((String::new(), None));
+    let text = status.to_string();
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    if last.0 != text || last.1.map_or(true, |t| t.elapsed() >= Duration::from_secs(3)) {
+        if std::fs::write(config::base_dir().join("estado.json"), &text).is_ok() {
+            *last = (text, Some(Instant::now()));
+        }
+    }
 }
 
 fn modified() -> Option<SystemTime> {
@@ -530,13 +538,14 @@ fn key_poll(shared: Arc<Shared>) {
     let down = |vk: u32| unsafe { GetAsyncKeyState(vk as i32) } < 0;
     let mut held = [false; 4];
     loop {
-        std::thread::sleep(Duration::from_millis(15));
+        std::thread::sleep(Duration::from_millis(20));
+        // Se analizan dentro del bloqueo: sin copiar las cadenas en cada vuelta.
         let keys = {
             let c = shared.config.read().unwrap();
-            [(1, c.tecla_clip.clone()), (2, c.tecla_marcar_juego.clone()), (3, c.tecla_sesion.clone())]
+            [(1, config::parse_key(&c.tecla_clip)), (2, config::parse_key(&c.tecla_marcar_juego)), (3, config::parse_key(&c.tecla_sesion))]
         };
         for (id, key) in keys {
-            let Ok((mods, vk)) = config::parse_key(&key) else { continue };
+            let Ok((mods, vk)) = key else { continue };
             let pressed = down(vk)
                 && (mods & 1 == 0 || down(0x12))
                 && (mods & 2 == 0 || down(0x11))

@@ -1,6 +1,7 @@
 //! Buffers circulares en RAM para vídeo (MPEG-TS) y audio (PCM s16 48 kHz estéreo).
 use std::collections::{BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
@@ -9,7 +10,30 @@ const BYTES_PER_SEC: u64 = 48_000 * 4;
 
 pub(crate) struct Segment {
     start: Instant,
-    data: Vec<u8>,
+    /// Compartido con las copias para guardar clips: así el bloqueo del buffer dura microsegundos.
+    data: Arc<Vec<u8>>,
+}
+
+/// Vídeo del buffer en RAM listo para escribir, sin haber copiado los megas de los segmentos.
+pub struct RamVideo {
+    head: Vec<u8>,
+    parts: Vec<Arc<Vec<u8>>>,
+}
+
+impl RamVideo {
+    pub fn write_to(&self, path: &Path) -> std::io::Result<()> {
+        use std::io::Write;
+        let mut f = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(path)?);
+        f.write_all(&self.head)?;
+        for p in &self.parts {
+            f.write_all(p)?;
+        }
+        f.flush()
+    }
+
+    pub fn len(&self) -> usize {
+        self.head.len() + self.parts.iter().map(|p| p.len()).sum::<usize>()
+    }
 }
 
 #[derive(Default)]
@@ -47,10 +71,11 @@ impl VideoRing {
             } else {
                 // random_access_indicator = keyframe
                 if p[3] & 0x20 != 0 && p[4] > 0 && p[5] & 0x40 != 0 {
-                    self.segments.push_back(Segment { start: now, data: Vec::new() });
+                    self.segments.push_back(Segment { start: now, data: Arc::new(Vec::new()) });
                 }
                 if let Some(s) = self.segments.back_mut() {
-                    s.data.extend_from_slice(p);
+                    // Si una copia en curso aún lo comparte, solo se duplica este segmento (~1 MB).
+                    Arc::make_mut(&mut s.data).extend_from_slice(p);
                 }
             }
             pos += TS;
@@ -63,14 +88,12 @@ impl VideoRing {
     }
 
     /// Devuelve (instante inicial, instante final, fichero TS completo).
-    pub fn snapshot(&self) -> Option<(Instant, Instant, Vec<u8>)> {
+    pub fn snapshot(&self) -> Option<(Instant, Instant, RamVideo)> {
         let start = self.segments.front()?.start;
-        let mut out = self.pat.clone();
-        out.extend_from_slice(&self.pmt);
-        for s in &self.segments {
-            out.extend_from_slice(&s.data);
-        }
-        Some((start, self.last?, out))
+        let mut head = self.pat.clone();
+        head.extend_from_slice(&self.pmt);
+        let parts = self.segments.iter().map(|s| s.data.clone()).collect();
+        Some((start, self.last?, RamVideo { head, parts }))
     }
 }
 
@@ -103,7 +126,37 @@ fn duration_of(len: usize) -> Duration {
 
 #[derive(Default)]
 pub struct AudioRing {
-    chunks: VecDeque<(Instant, Vec<u8>)>,
+    chunks: VecDeque<(Instant, Arc<Vec<u8>>)>,
+}
+
+/// Trozo de audio ya elegido pero sin copiar: se convierte en PCM fuera de los bloqueos.
+pub struct AudioView {
+    chunks: Vec<(Instant, Arc<Vec<u8>>)>,
+    from: Instant,
+    to: Instant,
+}
+
+impl AudioView {
+    pub fn render(&self) -> Vec<u8> {
+        render_chunks(self.chunks.iter().map(|(s, d)| (s, d.as_slice())), self.from, self.to)
+    }
+}
+
+fn render_chunks<'a>(chunks: impl Iterator<Item = (&'a Instant, &'a [u8])>, from: Instant, to: Instant) -> Vec<u8> {
+    let mut out = vec![0u8; to_bytes(to.saturating_duration_since(from))];
+    for (start, data) in chunks {
+        let (dst, src) = if *start >= from {
+            (to_bytes(*start - from), 0)
+        } else {
+            (0, to_bytes(from - *start))
+        };
+        if dst >= out.len() || src >= data.len() {
+            continue;
+        }
+        let n = (out.len() - dst).min(data.len() - src);
+        out[dst..dst + n].copy_from_slice(&data[src..src + n]);
+    }
+    out
 }
 
 impl AudioRing {
@@ -121,7 +174,7 @@ impl AudioRing {
                 start = end;
             }
         }
-        self.chunks.push_back((start, data));
+        self.chunks.push_back((start, Arc::new(data)));
         while self.chunks.front().is_some_and(|(s, _)| now.duration_since(*s) > keep) {
             self.chunks.pop_front();
         }
@@ -129,20 +182,13 @@ impl AudioRing {
 
     /// PCM exactamente de `from` a `to`, rellenando huecos con silencio.
     pub fn render(&self, from: Instant, to: Instant) -> Vec<u8> {
-        let mut out = vec![0u8; to_bytes(to.saturating_duration_since(from))];
-        for (start, data) in &self.chunks {
-            let (dst, src) = if *start >= from {
-                (to_bytes(*start - from), 0)
-            } else {
-                (0, to_bytes(from - *start))
-            };
-            if dst >= out.len() || src >= data.len() {
-                continue;
-            }
-            let n = (out.len() - dst).min(data.len() - src);
-            out[dst..dst + n].copy_from_slice(&data[src..src + n]);
-        }
-        out
+        render_chunks(self.chunks.iter().map(|(s, d)| (s, d.as_slice())), from, to)
+    }
+
+    /// Lo mismo pero sin copiar: solo se apuntan los trozos (barato, se puede hacer con el bloqueo).
+    pub fn view(&self, from: Instant, to: Instant) -> AudioView {
+        let chunks = self.chunks.iter().filter(|(s, d)| *s < to && *s + duration_of(d.len()) > from).cloned().collect();
+        AudioView { chunks, from, to }
     }
 }
 
@@ -544,6 +590,49 @@ impl AudioBuf {
 
 #[cfg(test)]
 mod tests {
+    fn key_packet(tag: u8) -> [u8; TS] {
+        let mut p = [tag; TS];
+        p[0] = 0x47;
+        p[1] = 0x01; // PID 0x100: ni PAT ni PMT
+        p[2] = 0x00;
+        p[3] = 0x30; // con campo de adaptación
+        p[4] = 7;
+        p[5] = 0x40; // random access = keyframe
+        p
+    }
+
+    #[test]
+    fn copia_sin_bloquear() {
+        let mut r = VideoRing::default();
+        let t0 = Instant::now();
+        for i in 0..4u8 {
+            r.push(&key_packet(i), t0 + Duration::from_millis(500 * i as u64), Duration::from_secs(60));
+        }
+        let (_, _, snap) = r.snapshot().unwrap();
+        let antes = snap.len();
+        // Seguir grabando mientras la copia está en uso no la cambia.
+        for i in 4..8u8 {
+            r.push(&key_packet(i), t0 + Duration::from_millis(500 * i as u64), Duration::from_secs(60));
+        }
+        assert_eq!(snap.len(), antes);
+        let f = std::env::temp_dir().join(format!("rc_ring_{}.ts", std::process::id()));
+        snap.write_to(&f).unwrap();
+        assert_eq!(std::fs::metadata(&f).unwrap().len() as usize, antes);
+        let _ = std::fs::remove_file(f);
+        assert!(r.snapshot().unwrap().2.len() > antes);
+    }
+
+    #[test]
+    fn audio_view_igual_que_render() {
+        let mut a = AudioRing::default();
+        let t0 = Instant::now();
+        for i in 0..20u64 {
+            a.push(vec![(i + 1) as u8; to_bytes(Duration::from_millis(250))], t0 + Duration::from_millis(250 * (i + 1)), Duration::from_secs(60));
+        }
+        let (from, to) = (t0 + Duration::from_millis(1100), t0 + Duration::from_millis(4300));
+        assert_eq!(a.view(from, to).render(), a.render(from, to));
+    }
+
     use super::*;
 
     #[test]

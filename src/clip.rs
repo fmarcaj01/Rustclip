@@ -179,12 +179,14 @@ fn denoise_file(dir: &Path, name: &str, mic: &MicOptions) -> Option<f32> {
 const MODEL: &[u8] = include_bytes!("../assets/rnnoise.rnnn");
 
 pub enum VideoData {
-    Mem(Vec<u8>),
+    Mem(crate::buffer::RamVideo),
     Files(Vec<PathBuf>),
 }
 
 pub enum PcmData {
     Mem(Vec<u8>),
+    /// Audio de la RAM sin copiar todavía; `write_clip` lo convierte fuera de los bloqueos.
+    View(crate::buffer::AudioView),
     Parts(Vec<PcmPart>),
 }
 
@@ -194,6 +196,23 @@ pub struct Snapshot {
     /// Carpeta con los enlaces temporales a los bloques del buffer; se borra al terminar.
     scratch: PathBuf,
     pub secs: f64,
+}
+
+impl Snapshot {
+    /// Pasa el audio de la RAM a PCM (la copia pesada) y quita las pistas en silencio.
+    fn materialize(&mut self) {
+        let tracks = std::mem::take(&mut self.tracks);
+        self.tracks = tracks
+            .into_iter()
+            .filter_map(|(name, t)| match t {
+                PcmData::View(v) => {
+                    let pcm = v.render();
+                    pcm.iter().any(|b| *b != 0).then_some((name, PcmData::Mem(pcm)))
+                }
+                other => Some((name, other)),
+            })
+            .collect();
+    }
 }
 
 /// Copia rápida de los buffers (se hace con los locks cogidos). `take`: la sesión se entrega entera
@@ -229,10 +248,7 @@ pub fn snapshot(
     for (i, (name, buf)) in audio.iter_mut().enumerate() {
         match buf {
             AudioBuf::Ram(r, _) => {
-                let pcm = r.render(from, to);
-                if pcm.iter().any(|b| *b != 0) {
-                    tracks.push((*name, PcmData::Mem(pcm)));
-                }
+                tracks.push((*name, PcmData::View(r.view(from, to))));
             }
             AudioBuf::Disk(dk) => {
                 if dk.is_empty() {
@@ -249,7 +265,8 @@ pub fn snapshot(
 }
 
 /// Junta vídeo + pistas en un MP4. Pista 1 = mezcla (la que suena en Discord), luego separadas.
-pub fn write_clip(s: Snapshot, out: &Path, mic: &MicOptions) -> Result<()> {
+pub fn write_clip(mut s: Snapshot, out: &Path, mic: &MicOptions) -> Result<()> {
+    s.materialize();
     let tmp = out.with_extension("tmp");
     std::fs::create_dir_all(&tmp)?;
     let result = (|| -> Result<()> {
@@ -259,7 +276,7 @@ pub fn write_clip(s: Snapshot, out: &Path, mic: &MicOptions) -> Result<()> {
         cmd.arg("-y");
         match &s.video {
             VideoData::Mem(b) => {
-                std::fs::write(&video, b)?;
+                b.write_to(&video)?;
                 cmd.arg("-i").arg(&video);
             }
             // Los bloques se leen tal cual (protocolo concat, sin copiarlos). Rutas relativas a
@@ -286,6 +303,7 @@ pub fn write_clip(s: Snapshot, out: &Path, mic: &MicOptions) -> Result<()> {
             let f = format!("a{i}.pcm");
             match pcm {
                 PcmData::Mem(b) => std::fs::write(tmp.join(&f), b)?,
+                PcmData::View(_) => unreachable!("materialize() ya lo convirtió"),
                 PcmData::Parts(p) => assemble(p, &tmp.join(&f))?,
             }
             names.push((*name, f));

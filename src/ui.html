@@ -171,7 +171,7 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
   <div class="bar"><button id="back">← Clips</button><input type="text" id="title" style="flex:1"><button id="rename">Renombrar</button><button class="icon" id="favbtn" title="Favorito"></button></div>
   <div id="editor">
     <div>
-      <video id="video" preload="auto"></video>
+      <video id="video" preload="metadata"></video>
       <div id="ruler"></div>
       <div id="timeline"><div id="sel"></div><div id="marks"></div><div id="head"></div><div class="handle" id="h0"></div><div class="handle" id="h1"></div></div>
       <div class="bar"><button id="play" class="primary">▶ Reproducir</button><button id="set0">Inicio aquí (I)</button><button id="set1">Fin aquí (O)</button><span id="times" class="hint"></span></div>

@@ -97,3 +97,8 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 - Lista de programas ignorados editable.
 - Codificadores HEVC opcionales (NVIDIA, AMD, Intel): archivos más pequeños. «Automático» sigue usando H.264.
 - El desinstalador quita también «Iniciar con Windows», «Ejecutar como administrador» y restos del actualizador.
+
+## v1.0.8
+- Guardar un clip ya no frena la captura: las copias del buffer comparten los datos en vez de duplicarlos (menos tirones y unos 150 MB menos de pico de RAM al pulsar la tecla).
+- La ventana ya no escribe el estado en disco 2 veces por segundo si no cambia nada, y el lector de teclas usa menos CPU.
+- El editor carga solo los metadatos del vídeo al abrirlo (menos RAM en la ventana).
