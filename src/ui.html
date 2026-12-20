@@ -92,7 +92,7 @@ video{width:100%;max-height:62vh;background:#000;border-radius:var(--r);box-shad
 #upres.new{color:#2f8bff;background:color-mix(in srgb,#2f8bff 14%,transparent)}
 #upres.new button{margin-top:8px;width:100%;background:#2f8bff;border:0;color:#fff}
 #upres small{display:block;font-weight:400;color:var(--dim);margin-top:4px;white-space:pre-wrap}
-#sess{display:flex;gap:8px}#sess button{padding:6px 14px}
+#ignored{max-height:200px;overflow:auto}#pausebtn{width:36px;height:36px;flex:none}#sess{display:flex;gap:8px}#sess button{padding:6px 14px}
 #timeline{position:relative;height:42px;background:var(--panel2);border-radius:12px;margin:14px 0;cursor:pointer;touch-action:none}
 #sel{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--accent) 24%,transparent);border:2px solid var(--accent);border-width:2px 0}
 .handle{position:absolute;top:-4px;bottom:-4px;width:14px;margin-left:-7px;background:linear-gradient(var(--accent),var(--accent2));border-radius:7px;cursor:ew-resize;box-shadow:0 2px 8px #0005}
@@ -155,6 +155,7 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
   <div class="logo"><b></b><div>Rust<span>Clip</span></div></div>
   <nav><button id="tab-clips" class="on">Clips</button><button id="tab-favs">Favoritos</button><button id="tab-settings">Ajustes</button></nav>
   <div id="status">Conectando…</div>
+  <button class="icon" id="pausebtn" title="Pausar / reanudar grabación" hidden>⏸</button>
   <div id="sess" hidden><button id="sessbtn"></button><button id="cutbtn" title="Guarda la sesión entera y empieza otra">Guardar y empezar otra</button></div>
   <button class="icon" id="theme" title="Cambiar tema"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
 </header>
@@ -238,12 +239,19 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
   <div class="box"><h2>Guardado y enlaces</h2>
     <label class="row">Carpeta de clips <button id="pick"></button></label>
     <label class="row">Duración del enlace <select data-s="compartir"><option value="temporal">72 horas</option><option value="permanente">Permanente</option></select></label>
+    <label class="row">Límite de espacio <select data-sn="limite_gb"><option value="0">Sin límite</option><option value="20">20 GB</option><option value="50">50 GB</option><option value="100">100 GB</option><option value="250">250 GB</option><option value="500">500 GB</option><option value="1000">1 TB</option></select></label>
+    <label class="row">Borrar clips con más de <select data-sn="borrar_dias"><option value="0">Nunca</option><option value="7">7 días</option><option value="14">14 días</option><option value="30">30 días</option><option value="60">60 días</option><option value="90">90 días</option></select></label>
+    <p class="hint">Cuando se llena, se borran primero los clips más antiguos. Los favoritos nunca se borran.</p>
     <label class="row">Calidad del enlace <select data-s="compartir_calidad"><option value="ligera">Ligera (720p)</option><option value="original">Original</option></select></label>
     <p class="hint">Cualquiera con el enlace puede ver el clip.</p>
     <label class="row">RustClip <b id="ver"></b> <button id="upcheck">Buscar actualizaciones</button></label>
     <div id="upres" hidden></div>
     <label class="row">Si algo falla <button id="report">Crear informe</button></label>
     <p class="hint">Genera un archivo con los errores y tus ajustes (sin rutas ni nombres) para mandárselo a quien te ayude.</p></div>
+  <div class="box"><h2>Programas ignorados</h2>
+    <p class="hint">RustClip nunca los tratará como juegos (por ejemplo el navegador o un editor de música).</p>
+    <div id="ignored"></div>
+    <div class="pair" style="margin-top:auto"><select id="windows2" style="flex:1;min-width:0"></select><button id="add2">Añadir</button></div></div>
   <div class="box"><h2>Mis juegos</h2>
     <p class="hint">Los juegos de Steam, Riot, Epic, FiveM y los de pantalla completa se detectan solos. Añade aquí los que no.</p>
     <div id="games"></div>
@@ -581,7 +589,7 @@ function sync(force) {
 function toggle() {
   if (!video.paused) return video.pause();
   if (video.currentTime < a || video.currentTime >= b - .05) video.currentTime = a;
-  video.play().catch(() => toast(T('No se puede reproducir este vídeo')));
+  video.play().catch(() => toast(T('No se puede reproducir este vídeo. Si grabas en HEVC, Windows necesita la extensión «Extensiones de vídeo HEVC» (Microsoft Store)')));
 }
 function tick() {
   if (cur && !video.paused) { if (video.currentTime >= b) video.pause(); sync(); paint() }
@@ -630,13 +638,14 @@ async function loadMics() {
 }
 
 let config, capturing = null;
-const CODEC_NAMES = {h264_nvenc: 'NVIDIA (NVENC)', h264_amf: 'AMD (AMF)', h264_qsv: 'Intel (QuickSync)', libx264: 'Procesador (x264)'};
+const CODEC_NAMES = {h264_nvenc: 'NVIDIA (NVENC)', h264_amf: 'AMD (AMF)', h264_qsv: 'Intel (QuickSync)', libx264: 'Procesador (x264)', hevc_nvenc: 'NVIDIA HEVC · ' , hevc_amf: 'AMD HEVC · ', hevc_qsv: 'Intel HEVC · '};
+const codecName = c => CODEC_NAMES[c] ? (c.startsWith('hevc') ? CODEC_NAMES[c] + T('archivos más pequeños') : CODEC_NAMES[c]) : c;
 let encs = null;
 async function loadEncoders() {
   if (!encs) encs = await api('encoders');
   const sel = $('#codecsel');
-  sel.replaceChildren(el('option', {value: 'auto', textContent: T('Automático ({0})', CODEC_NAMES[encs.mejor] || encs.mejor)}),
-    ...encs.lista.map(c => el('option', {value: c, textContent: CODEC_NAMES[c] || c})));
+  sel.replaceChildren(el('option', {value: 'auto', textContent: T('Automático ({0})', codecName(encs.mejor))}),
+    ...encs.lista.map(c => el('option', {value: c, textContent: codecName(c)})));
   sel.value = encs.lista.includes(config.codec) ? config.codec : 'auto';
 }
 async function loadSettings() {
@@ -648,6 +657,7 @@ async function loadSettings() {
   await loadMics();
   const w = await api('windows');
   $('#windows').replaceChildren(...w.map(([exe, title]) => el('option', {value: exe, textContent: `${title} (${exe})`})));
+  $('#windows2').replaceChildren(...w.map(([exe, title]) => el('option', {value: exe, textContent: `${title} (${exe})`})));
 }
 function paintSettings() {
   $('#langsel').value = LANGS[config.idioma] ? config.idioma : '';
@@ -668,6 +678,8 @@ function paintSettings() {
   $('#sesshint').textContent = ses ? T('Con tu tecla de clip se deja un marcador en la barra del vídeo. Al cerrar el juego la sesión se guarda sola.') : T('Elige «Sesión completa» en Vídeo → Duración del clip para grabar partidas enteras.');
   $('#s_toggle').disabled = $('#s_cut').disabled = !ses;
   $('#s_toggle').textContent = lastStatus?.sesion?.activa ? T('⏹ Parar sesión') : T('⏺ Iniciar sesión');
+  $('#ignored').replaceChildren(...config.ignorar.map(g => el('div', {className: 'item'}, g,
+    el('button', {textContent: T('Quitar'), onclick: () => save({ignorar: config.ignorar.filter(x => x !== g)})}))));
   $('#games').replaceChildren(...config.juegos.map(g => el('div', {className: 'item'}, g,
     el('button', {textContent: T('Quitar'), onclick: () => save({juegos: config.juegos.filter(x => x !== g)})}))));
 }
@@ -684,6 +696,7 @@ $$('[data-s]').forEach(i => i.onchange = () => save({[i.dataset.s]: i.value}));
 $$('[data-sn]').forEach(i => i.onchange = () => save({[i.dataset.sn]: +i.value}));
 const command = cmd => api('comando', {cmd}).then(() => setTimeout(() => poll().catch(() => {}), 1200));
 $('#s_toggle').onclick = () => command('toggle'); $('#s_cut').onclick = () => command('cut');
+$('#pausebtn').onclick = () => command('pause');
 $('#sessbtn').onclick = () => command('toggle'); $('#cutbtn').onclick = () => command('cut');
 $$('[data-clear]').forEach(i => i.onclick = e => { e.preventDefault(); save({[i.dataset.clear]: ''}) });
 $$('.key').forEach(i => i.onclick = () => { capturing = i; i.textContent = T('Pulsa tecla o botón…'); i.classList.add('wait') });
@@ -699,6 +712,7 @@ $('#autosel').onchange = async e => { const r = await api('autostart', {cmd: e.t
 $('#micsel').onchange = e => save({microfono_id: e.target.value});
 $('#micrefresh').onclick = async () => { await loadMics(); toast(T('Entradas actualizadas')) };
 $('#pick').onclick = async () => { const {path} = await api('pick_folder'); if (path) save({carpeta: path}) };
+$('#add2').onclick = () => { const g = $('#windows2').value; if (g && !config.ignorar.some(x => x.toLowerCase() === g.toLowerCase())) save({ignorar: [...config.ignorar, g]}) };
 $('#add').onclick = () => { const g = $('#windows').value; if (g && !config.juegos.includes(g)) save({juegos: [...config.juegos, g]}) };
 $('#tab-settings').onclick = () => { show('settings'); loadSettings() };
 
@@ -775,7 +789,8 @@ async function poll() {
   const ses = s.modo === 'sesion', act = s.sesion?.activa;
   e.className = s.grabando ? 'rec' : '';
   setHero(s.grabando && s.grabando !== 'Escritorio' ? (s.appid ? 'app' + s.appid : s.grabando) : '');
-  e.textContent = !s.activo ? T('Grabador apagado') : s.error ? Tm(s.error)
+  $('#pausebtn').hidden = !s.activo; $('#pausebtn').textContent = s.pausado ? '▶' : '⏸';
+  e.textContent = !s.activo ? T('Grabador apagado') : s.pausado ? T('Grabación en pausa') : s.error ? Tm(s.error)
     : s.grabando ? (ses ? `${T('Sesión')}: ${s.grabando} · ${hms(s.sesion.tiempo)}${s.sesion.marcadores ? ` · ${s.sesion.marcadores} 🚩` : ''}` : `${T('Grabando')}: ${s.grabando}`)
     : ses && s.hay_juego ? T('Sesión parada') : T('Esperando un juego');
   const showSess = !!s.activo && ses && (act || s.hay_juego);

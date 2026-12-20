@@ -157,7 +157,6 @@ Clip a los {0} · clic para elegir los {1} anteriores	Clip at {0} · click to se
 Seleccionados {0} hasta el marcador de {1}	Selected {0} up to the marker at {1}	{0} sélectionnées jusqu'au marqueur de {1}	{0} bis zur Markierung bei {1} ausgewählt	Выбрано {0} до метки {1}
 Este clip no tiene audio.	This clip has no audio.	Ce clip n'a pas d'audio.	Dieser Clip hat keinen Ton.	В этом клипе нет звука.
 selección	selection	sélection	Auswahl	выделено
-No se puede reproducir este vídeo	This video can't be played	Impossible de lire cette vidéo	Dieses Video kann nicht abgespielt werden	Не удаётся воспроизвести это видео
 ❚❚ Pausa	❚❚ Pause	❚❚ Pause	❚❚ Pause	❚❚ Пауза
 No se pudo leer el vídeo	The video could not be read	Impossible de lire la vidéo	Das Video konnte nicht gelesen werden	Не удалось прочитать видео
 Guardando…	Saving…	Enregistrement…	Wird gespeichert…	Сохранение…
@@ -229,3 +228,22 @@ sin conexión con GitHub	no connection to GitHub	pas de connexion à GitHub	kein
 ya tienes la última versión	you already have the latest version	vous avez déjà la dernière version	du hast bereits die neueste Version	у вас уже последняя версия
 no se pudo descargar la actualización	the update couldn't be downloaded	impossible de télécharger la mise à jour	das Update konnte nicht heruntergeladen werden	не удалось скачать обновление
 el archivo descargado no es válido	the downloaded file isn't valid	le fichier téléchargé n'est pas valide	die heruntergeladene Datei ist ungültig	скачанный файл недействителен
+Pausar / reanudar grabación	Pause / resume recording	Mettre en pause / reprendre l'enregistrement	Aufnahme pausieren / fortsetzen	Приостановить / продолжить запись
+Grabación en pausa	Recording paused	Enregistrement en pause	Aufnahme pausiert	Запись приостановлена
+Grabación reanudada	Recording resumed	Enregistrement repris	Aufnahme fortgesetzt	Запись возобновлена
+No se pudo grabar	Couldn't record	Impossible d'enregistrer	Aufnahme nicht möglich	Не удалось записать
+Espacio liberado	Space freed	Espace libéré	Speicherplatz freigegeben	Место освобождено
+Programas ignorados	Ignored programs	Programmes ignorés	Ignorierte Programme	Игнорируемые программы
+RustClip nunca los tratará como juegos (por ejemplo el navegador o un editor de música).	RustClip will never treat them as games (for example the browser or a music editor).	RustClip ne les considérera jamais comme des jeux (par exemple le navigateur ou un éditeur de musique).	RustClip behandelt sie nie als Spiele (zum Beispiel den Browser oder einen Musikeditor).	RustClip никогда не будет считать их играми (например, браузер или музыкальный редактор).
+Límite de espacio	Space limit	Limite d'espace	Speicherlimit	Лимит места
+Sin límite	No limit	Sans limite	Kein Limit	Без ограничения
+Borrar clips con más de	Delete clips older than	Supprimer les clips de plus de	Clips löschen, die älter sind als	Удалять клипы старше
+Nunca	Never	Jamais	Nie	Никогда
+7 días	7 days	7 jours	7 Tage	7 дней
+14 días	14 days	14 jours	14 Tage	14 дней
+30 días	30 days	30 jours	30 Tage	30 дней
+60 días	60 days	60 jours	60 Tage	60 дней
+90 días	90 days	90 jours	90 Tage	90 дней
+Cuando se llena, se borran primero los clips más antiguos. Los favoritos nunca se borran.	When it fills up, the oldest clips are deleted first. Favorites are never deleted.	Quand il est plein, les clips les plus anciens sont supprimés en premier. Les favoris ne sont jamais supprimés.	Wenn es voll ist, werden zuerst die ältesten Clips gelöscht. Favoriten werden nie gelöscht.	Когда место заканчивается, сначала удаляются самые старые клипы. Избранное не удаляется никогда.
+archivos más pequeños	smaller files	fichiers plus petits	kleinere Dateien	файлы меньше
+No se puede reproducir este vídeo. Si grabas en HEVC, Windows necesita la extensión «Extensiones de vídeo HEVC» (Microsoft Store)	This video can't be played. If you record in HEVC, Windows needs the “HEVC Video Extensions” add-on (Microsoft Store)	Impossible de lire cette vidéo. Si vous enregistrez en HEVC, Windows a besoin de l'extension « Extensions vidéo HEVC » (Microsoft Store)	Dieses Video kann nicht abgespielt werden. Bei Aufnahmen in HEVC braucht Windows die Erweiterung „HEVC-Videoerweiterungen“ (Microsoft Store)	Не удаётся воспроизвести это видео. Если вы пишете в HEVC, Windows нужно расширение «Расширения для видео HEVC» (Microsoft Store)

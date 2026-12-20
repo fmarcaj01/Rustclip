@@ -38,6 +38,8 @@ pub struct Shared {
     pub recorded: Mutex<String>,
     pub recording: AtomicBool,
     pub error: Mutex<String>,
+    /// Grabación en pausa (a mano, desde la bandeja o la ventana).
+    pub paused: AtomicBool,
 }
 
 /// Estado de la grabación por sesiones (duración = «Sesión completa»).
@@ -213,6 +215,7 @@ fn daemon() -> anyhow::Result<()> {
         recorded: Default::default(),
         recording: AtomicBool::new(false),
         error: Mutex::new(key_error),
+        paused: AtomicBool::new(false),
     });
     let s = shared.clone();
     std::thread::spawn(move || video_loop(&s));
@@ -222,10 +225,11 @@ fn daemon() -> anyhow::Result<()> {
     let menu = Menu::new();
     let lang = shared.config.read().unwrap().lang();
     let app = MenuItem::new(crate::i18n::tr(&lang, "Abrir RustClip"), true, None);
-    let save = MenuItem::new("Guardar clip", true, None);
+    let save = MenuItem::new(crate::i18n::tr(&lang, "Guardar clip"), true, None);
+    let pause = MenuItem::new(crate::i18n::tr(&lang, "Pausar / reanudar grabación"), true, None);
     let sess = MenuItem::new(crate::i18n::tr(&lang, "Parar / iniciar sesión"), true, None);
     let quit = MenuItem::new(crate::i18n::tr(&lang, "Salir"), true, None);
-    menu.append_items(&[&app, &save, &sess, &quit])?;
+    menu.append_items(&[&app, &save, &sess, &pause, &quit])?;
     {
         let shared = shared.clone();
         std::thread::spawn(move || key_poll(shared));
@@ -241,6 +245,7 @@ fn daemon() -> anyhow::Result<()> {
     }
 
     let mut config_time = modified();
+    let mut tick = 0u64;
     unsafe {
         SetTimer(None, 0, 500, None);
         let mut msg = MSG::default();
@@ -262,11 +267,20 @@ fn daemon() -> anyhow::Result<()> {
                                     shared.version.fetch_add(1, Ordering::SeqCst);
                                 }
                                 *shared.config.write().unwrap() = c;
+                                tick = 0; // vuelve a aplicar la limpieza con los ajustes nuevos
                             }
                         }
                     }
                     session_tick(&shared);
                     poll_command(&shared);
+                    tick += 1;
+                    if tick % 1200 == 1 {
+                        let cfg = shared.config.read().unwrap().clone();
+                        let n = crate::cleanup::run(&cfg);
+                        if n > 0 {
+                            tell(&cfg, &format!("Espacio liberado · {n}"), true, false);
+                        }
+                    }
                     write_status(&shared);
                 }
                 _ => {}
@@ -280,6 +294,8 @@ fn daemon() -> anyhow::Result<()> {
                     save_clip(&shared);
                 } else if e.id == sess.id() {
                     toggle_session(&shared);
+                } else if e.id == pause.id() {
+                    toggle_pause(&shared);
                 } else if e.id == quit.id() {
                     PostQuitMessage(0);
                 }
@@ -316,6 +332,7 @@ fn write_status(shared: &Shared) {
         "hay_juego": present,
         "sesion": {"activa": active, "tiempo": elapsed, "marcadores": nmarks},
         "activo": true,
+        "pausado": shared.paused.load(Ordering::SeqCst),
         "grabando": recording,
         "appid": appid,
         "error": *shared.error.lock().unwrap(),
@@ -365,6 +382,9 @@ pub fn pick_folder() -> String {
 
 /// Lo que hay que grabar ahora: nada, salvo que haya juego o el usuario pida escritorio.
 fn wanted(shared: &Shared) -> Option<(clip::Source, String)> {
+    if shared.paused.load(Ordering::SeqCst) {
+        return None;
+    }
     let cfg = shared.config.read().unwrap();
     // En modo sesión solo se graba mientras haya una sesión en marcha.
     if cfg.segundos == 0 && !shared.session.lock().unwrap().active {
@@ -378,6 +398,9 @@ fn wanted(shared: &Shared) -> Option<(clip::Source, String)> {
 }
 
 fn video_loop(shared: &Shared) {
+    // Capturas seguidas que no arrancaron; a la tercera se avisa (una vez por juego).
+    let mut fails = 0u32;
+    let mut warned: Option<clip::Source> = None;
     loop {
         let Some((source, name)) = wanted(shared) else {
             std::thread::sleep(Duration::from_millis(500));
@@ -409,6 +432,7 @@ fn video_loop(shared: &Shared) {
                 let mut out = child.stdout.take().expect("stdout");
                 let mut buf = vec![0u8; 64 * 1024];
                 let mut started = false;
+                let begun = Instant::now();
                 while shared.version.load(Ordering::SeqCst) == version
                     && wanted(shared).is_some_and(|w| w.0 == source)
                 {
@@ -438,6 +462,16 @@ fn video_loop(shared: &Shared) {
                 // Fin de la captura (juego cerrado, sesión parada...): la sesión se guarda entera.
                 if started {
                     let _ = finalize_session(shared);
+                }
+                if started {
+                    fails = 0;
+                    warned = None;
+                } else if shared.version.load(Ordering::SeqCst) == version && begun.elapsed() < Duration::from_secs(20) && wanted(shared).is_some_and(|w| w.0 == source) {
+                    fails += 1;
+                    if fails >= 3 && warned != Some(source) {
+                        warned = Some(source);
+                        tell(&cfg, &format!("No se pudo grabar · {name}"), false, true);
+                    }
                 }
                 if !started {
                     let detail = std::fs::read_to_string(config::base_dir().join("ffmpeg.log")).unwrap_or_default();
@@ -662,6 +696,12 @@ fn cut_session(shared: &Arc<Shared>) {
     let _ = finalize_session(shared);
 }
 
+fn toggle_pause(shared: &Shared) {
+    let now = !shared.paused.fetch_xor(true, Ordering::SeqCst);
+    let cfg = shared.config.read().unwrap().clone();
+    tell(&cfg, if now { "Grabación en pausa" } else { "Grabación reanudada" }, !now, true);
+}
+
 fn toggle_session(shared: &Shared) {
     let active = shared.session.lock().unwrap().active;
     if active {
@@ -727,6 +767,7 @@ fn poll_command(shared: &Arc<Shared>) {
         "stop" => stop_session(shared),
         "cut" => cut_session(shared),
         // Salir (lo usa el actualizador): la sesión en curso se guarda al cerrar.
+        "pause" => toggle_pause(shared),
         "quit" => unsafe { PostQuitMessage(0) },
         _ => {}
     }

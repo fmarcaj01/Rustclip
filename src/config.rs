@@ -54,6 +54,10 @@ pub struct Config {
     pub juegos: Vec<String>,
     pub carpeta: PathBuf,
     pub ignorar: Vec<String>,
+    /// Máximo de GB de la carpeta de clips (0 = sin límite). Los favoritos no se borran nunca.
+    pub limite_gb: u32,
+    /// Borrar los clips que no son favoritos con más de estos días (0 = nunca).
+    pub borrar_dias: u32,
 }
 
 impl Default for Config {
@@ -92,6 +96,8 @@ impl Default for Config {
             grabar_sistema: true,
             juegos: Vec::new(),
             carpeta: home.join("Videos").join("RustClip"),
+            limite_gb: 0,
+            borrar_dias: 0,
             ignorar: [
                 "explorer.exe", "brave.exe", "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe",
                 "vlc.exe", "mpc-hc64.exe", "discord.exe", "spotify.exe", "obs64.exe", "code.exe",
@@ -141,6 +147,8 @@ impl Config {
     }
 
     pub fn sanitize(mut self) -> Self {
+        self.limite_gb = [0, 20, 50, 100, 250, 500, 1000].into_iter().min_by_key(|x: &u32| x.abs_diff(self.limite_gb)).unwrap();
+        self.borrar_dias = [0, 7, 14, 30, 60, 90].into_iter().min_by_key(|x: &u32| x.abs_diff(self.borrar_dias)).unwrap();
         if !crate::i18n::LANGS.contains(&self.idioma.as_str()) {
             self.idioma.clear();
         }

@@ -25,7 +25,17 @@ pub enum Source {
 }
 
 /// Codificadores de H.264 que se reconocen, del mejor al peor.
-pub const CODECS: [&str; 4] = ["h264_nvenc", "h264_amf", "h264_qsv", "libx264"];
+pub const CODECS: [&str; 7] = ["h264_nvenc", "h264_amf", "h264_qsv", "libx264", "hevc_nvenc", "hevc_amf", "hevc_qsv"];
+
+/// Los de H.264 (los que usa «Automático»: se ven en cualquier sitio).
+pub fn is_h264(c: &str) -> bool {
+    !c.starts_with("hevc")
+}
+
+/// El mejor H.264 que funciona en este PC.
+pub fn best_h264() -> &'static str {
+    encoders().iter().copied().find(|c| is_h264(c)).unwrap_or("libx264")
+}
 
 /// Cuáles funcionan de verdad en este PC (prueba una codificación mínima con cada uno).
 pub fn encoders() -> &'static Vec<&'static str> {
@@ -48,14 +58,17 @@ pub fn encoders() -> &'static Vec<&'static str> {
         if v.is_empty() {
             v.push("libx264");
         }
+        if !v.iter().any(|c| is_h264(c)) {
+            v.insert(0, "libx264");
+        }
         v
     })
 }
 
 /// "auto" = el mejor que funcione; si eliges uno concreto se respeta.
 pub fn resolve_codec(c: &Config) -> String {
-    if c.codec == "auto" || !CODECS.contains(&c.codec.as_str()) {
-        encoders()[0].to_string()
+    if c.codec == "auto" || !encoders().contains(&c.codec.as_str()) {
+        best_h264().to_string()
     } else {
         c.codec.clone()
     }
@@ -74,7 +87,9 @@ fn target_size(c: &Config, native: Option<(u32, u32)>) -> Option<(u32, u32)> {
 /// Windows Graphics Capture -> codificador de la GPU sin pasar por la CPU. Salida TS por stdout.
 /// `native` = tamaño actual de lo que se graba, para poder reducir la resolución.
 pub fn capture_args(c: &Config, source: Source, native: Option<(u32, u32)>) -> Vec<String> {
-    let rate = format!("{}M", c.mbps);
+    let codec = resolve_codec(c);
+    // HEVC comprime mejor: con el 60 % del bitrate queda igual y los archivos pesan menos.
+    let rate = if is_h264(&codec) { format!("{}M", c.mbps) } else { format!("{}k", c.mbps * 600) };
     let (what, extra) = match source {
         // capture_border=0: solo el contenido, sin la barra de título.
         Source::Window(h) => (format!("hwnd={h}"), ":capture_cursor=1:capture_border=0"),
@@ -85,11 +100,13 @@ pub fn capture_args(c: &Config, source: Source, native: Option<(u32, u32)>) -> V
     let grab = format!("gfxcapture={what}{extra}:max_framerate={}:width={w}:height={h}:resize_mode=scale_aspect", c.fps);
     let fps = c.fps.to_string();
     let gop = (c.fps / 2).max(1).to_string(); // keyframe cada 0,5 s para recortar con precisión
-    let codec = resolve_codec(c);
     let mut a: Vec<String> = ["-f", "lavfi", "-i", &grab].map(String::from).to_vec();
     match codec.as_str() {
         "h264_nvenc" => a.extend(["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "cbr", "-forced-idr", "1"].map(String::from)),
         "h264_amf" => a.extend(["-c:v", "h264_amf", "-usage", "lowlatency", "-rc", "cbr", "-quality", "balanced"].map(String::from)),
+        "hevc_nvenc" => a.extend(["-c:v", "hevc_nvenc", "-preset", "p4", "-rc", "cbr", "-forced-idr", "1"].map(String::from)),
+        "hevc_amf" => a.extend(["-c:v", "hevc_amf", "-usage", "lowlatency", "-rc", "cbr", "-quality", "balanced"].map(String::from)),
+        "hevc_qsv" => a.extend(["-vf", "hwmap=derive_device=qsv,format=qsv", "-c:v", "hevc_qsv", "-preset", "veryfast"].map(String::from)),
         "h264_qsv" => a.extend(["-vf", "hwmap=derive_device=qsv,format=qsv", "-c:v", "h264_qsv", "-preset", "veryfast"].map(String::from)),
         _ => a.extend(["-vf", "hwdownload,format=bgra,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency"].map(String::from)),
     }

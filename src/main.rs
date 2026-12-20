@@ -3,6 +3,7 @@
 
 mod buffer;
 mod clip;
+mod cleanup;
 mod config;
 mod i18n;
 mod cover;

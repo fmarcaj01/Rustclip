@@ -89,3 +89,11 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 - Idiomas: English, Español, Français, Deutsch y Русский (Ajustes → General). Por defecto el del sistema; si no se reconoce, inglés. Textos en `src/lang.tsv`.
 - «Iniciar con Windows» dentro de la app: No / Sí / Sí, minimizado en la bandeja.
 - README en inglés y español; licencia MIT.
+
+## v1.0.7
+- Pausa: «Pausar / reanudar grabación» en la bandeja y botón ⏸ junto al estado.
+- Aviso si una grabación no arranca (a la 3.ª vez seguida).
+- Límite de espacio y borrado de clips antiguos (Ajustes → Guardado y enlaces); los favoritos nunca se borran.
+- Lista de programas ignorados editable.
+- Codificadores HEVC opcionales (NVIDIA, AMD, Intel): archivos más pequeños. «Automático» sigue usando H.264.
+- El desinstalador quita también «Iniciar con Windows», «Ejecutar como administrador» y restos del actualizador.
