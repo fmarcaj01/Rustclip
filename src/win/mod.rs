@@ -465,6 +465,18 @@ fn video_loop(shared: &Shared) {
                     }
                 }
                 shared.recording.store(false, Ordering::SeqCst);
+                let exited = child.try_wait().ok().flatten();
+                // Si ffmpeg terminó solo estando grabando, queda escrito el porqué (antes era silencioso).
+                if started && exited.is_some() && shared.version.load(Ordering::SeqCst) == version && wanted(shared).is_some_and(|w| w.0 == source) {
+                    let detail = std::fs::read_to_string(config::base_dir().join("ffmpeg.log")).unwrap_or_default();
+                    let lines: Vec<&str> = detail.lines().collect();
+                    crate::log::error(&format!(
+                        "la captura de {name} se cortó sola tras {} s ({:?}); se reinicia y el buffer anterior se pierde:\n{}",
+                        begun.elapsed().as_secs(),
+                        exited.unwrap(),
+                        lines[lines.len().saturating_sub(12)..].join("\n")
+                    ));
+                }
                 let _ = child.kill();
                 let _ = child.wait();
                 // Fin de la captura (juego cerrado, sesión parada...): la sesión se guarda entera.

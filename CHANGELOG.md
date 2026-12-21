@@ -102,3 +102,6 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 - Guardar un clip ya no frena la captura: las copias del buffer comparten los datos en vez de duplicarlos (menos tirones y unos 150 MB menos de pico de RAM al pulsar la tecla).
 - La ventana ya no escribe el estado en disco 2 veces por segundo si no cambia nada, y el lector de teclas usa menos CPU.
 - El editor carga solo los metadatos del vídeo al abrirlo (menos RAM en la ventana).
+
+## v1.0.9
+- Si la captura se corta sola (por ejemplo en el modo escritorio), `rustclip.log` ahora dice cuándo, con qué código y las últimas líneas de ffmpeg. Antes ese fallo era silencioso.
