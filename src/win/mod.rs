@@ -459,6 +459,7 @@ fn video_loop(shared: &Shared) {
                                 shared.session.lock().unwrap().markers.clear();
                                 *shared.recorded.lock().unwrap() = name.clone();
                                 shared.recording.store(true, Ordering::SeqCst);
+                                crate::log::info(&format!("grabando {name}"));
                             }
                             ring.push(&buf[..n], Instant::now());
                         }
@@ -476,6 +477,20 @@ fn video_loop(shared: &Shared) {
                         exited.unwrap(),
                         lines[lines.len().saturating_sub(12)..].join("\n")
                     ));
+                }
+                if started {
+                    let why = if shared.version.load(Ordering::SeqCst) != version {
+                        "cambiaron los ajustes"
+                    } else if exited.is_some() {
+                        "ffmpeg se cerró"
+                    } else if shared.paused.load(Ordering::SeqCst) {
+                        "pausa"
+                    } else if wanted(shared).is_some() {
+                        "cambió la ventana del juego"
+                    } else {
+                        "juego cerrado o sesión parada"
+                    };
+                    crate::log::info(&format!("fin de la captura de {name} tras {} s: {why}", begun.elapsed().as_secs()));
                 }
                 let _ = child.kill();
                 let _ = child.wait();

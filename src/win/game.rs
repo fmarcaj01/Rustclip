@@ -16,7 +16,7 @@ const NEVER: &[&str] = &[
     "explorer.exe", "steam.exe", "steamwebhelper.exe", "riotclientux.exe", "riotclientservices.exe",
     "leagueclient.exe", "leagueclientux.exe", "epicgameslauncher.exe", "wallpaper32.exe",
     "wallpaper64.exe", "rustclip.exe", "searchhost.exe", "applicationframehost.exe",
-    "textinputhost.exe", "lockapp.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe",
+    "textinputhost.exe", "lockapp.exe", "discord.exe", "discordptb.exe", "discordcanary.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe",
 ];
 
 struct Window {
@@ -68,10 +68,8 @@ fn fullscreen(hwnd: HWND) -> bool {
     }
 }
 
-fn is_game(w: &Window, cfg: &Config, foreground: bool) -> bool {
-    if NEVER.contains(&w.exe.as_str()) || !big_enough(w.hwnd) {
-        return false;
-    }
+/// Pruebas firmes de que es un juego: lo marcó el usuario o está en una carpeta de juegos.
+fn strong(w: &Window, cfg: &Config) -> bool {
     if cfg.juegos.iter().any(|g| g.eq_ignore_ascii_case(&w.exe)) {
         return true;
     }
@@ -83,7 +81,17 @@ fn is_game(w: &Window, cfg: &Config, foreground: bool) -> bool {
         .any(|d| w.path.contains(d))
         && !w.path.contains("\\launcher\\")
         && !w.path.contains("riot client");
-    library || w.exe.contains("gtaprocess") || (foreground && fullscreen(w.hwnd))
+    library || w.exe.contains("gtaprocess")
+}
+
+fn is_game(w: &Window, cfg: &Config, foreground: bool) -> bool {
+    if NEVER.contains(&w.exe.as_str()) || !big_enough(w.hwnd) {
+        return false;
+    }
+    if strong(w, cfg) {
+        return true;
+    }
+    !cfg.ignorar.iter().any(|g| g.eq_ignore_ascii_case(&w.exe)) && foreground && fullscreen(w.hwnd)
 }
 
 fn all_windows() -> Vec<Window> {
@@ -151,25 +159,38 @@ pub fn mark_foreground(shared: &Shared) {
     *shared.game.lock().unwrap() = Some(to_game(&w, previous.as_ref()));
 }
 
+fn set_game(shared: &Shared, game: Option<Game>, exe: &str) {
+    let mut slot = shared.game.lock().unwrap();
+    if slot.as_ref().map(|g| g.hwnd) != game.as_ref().map(|g| g.hwnd) {
+        match &game {
+            Some(g) => crate::log::info(&format!("juego detectado: {exe} (ventana {:#x})", g.hwnd)),
+            None => crate::log::info("ya no hay ningún juego abierto"),
+        }
+    }
+    *slot = game;
+}
+
 fn detect(shared: &Shared) {
     let cfg = shared.config.read().unwrap().clone();
     let current = shared.game.lock().unwrap().clone();
-    // El juego que está delante manda.
+    // La ventana del juego actual, si sigue existiendo (Alt-Tab, minimizado).
+    let alive = current.as_ref().and_then(|g| info(HWND(g.hwnd as usize as *mut _)).filter(|w| w.pid == g.pid));
+    let in_session = shared.session.lock().unwrap().active;
+    // El juego que está delante manda, pero algo que solo está a pantalla completa (un chat,
+    // un navegador) no le quita el sitio a un juego seguro ni corta una sesión en marcha.
     if let Some(w) = info(unsafe { GetForegroundWindow() }) {
-        if is_game(&w, &cfg, true) {
-            *shared.game.lock().unwrap() = Some(to_game(&w, current.as_ref()));
+        let keep = alive.as_ref().is_some_and(|a| a.hwnd != w.hwnd && (in_session || strong(a, &cfg)));
+        if is_game(&w, &cfg, true) && (!keep || strong(&w, &cfg)) {
+            set_game(shared, Some(to_game(&w, current.as_ref())), &w.exe);
             return;
         }
     }
-    // Si no, se mantiene el actual mientras su ventana exista (Alt-Tab, minimizado).
-    if let Some(g) = &current {
-        let hwnd = HWND(g.hwnd as usize as *mut _);
-        if info(hwnd).is_some_and(|w| w.pid == g.pid) {
-            return;
-        }
+    if alive.is_some() {
+        return;
     }
     let found = all_windows().into_iter().find(|w| is_game(w, &cfg, false));
-    *shared.game.lock().unwrap() = found.as_ref().map(|w| to_game(w, current.as_ref()));
+    let exe = found.as_ref().map(|w| w.exe.clone()).unwrap_or_default();
+    set_game(shared, found.as_ref().map(|w| to_game(w, current.as_ref())), &exe);
 }
 
 pub fn spawn(shared: &Arc<Shared>) {

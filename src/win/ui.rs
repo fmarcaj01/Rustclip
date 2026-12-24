@@ -3,8 +3,8 @@ use crate::config;
 use crate::library;
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoop};
-use tao::window::WindowBuilder;
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::window::{Fullscreen, WindowBuilder};
 use windows::core::{w, PCWSTR};
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE};
 use wry::{WebContext, WebViewBuilder};
@@ -25,7 +25,9 @@ pub fn run() {
 }
 
 fn open() -> anyhow::Result<()> {
-    let event_loop = EventLoop::new();
+    // El único mensaje de la página es pedir o quitar la pantalla completa.
+    let event_loop = EventLoopBuilder::<bool>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
     let window = WindowBuilder::new()
         .with_title("RustClip - Mis clips")
         .with_inner_size(LogicalSize::new(1100.0, 720.0))
@@ -38,11 +40,16 @@ fn open() -> anyhow::Result<()> {
     let _webview = WebViewBuilder::new_with_web_context(&mut context)
         .with_navigation_handler(move |u| u.starts_with(&base))
         .with_url(&url)
+        .with_ipc_handler(move |msg| {
+            let _ = proxy.send_event(msg.body() == "fullscreen");
+        })
         .build(&window)?;
     event_loop.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
-        if let Event::WindowEvent { event: WindowEvent::CloseRequested, .. } = event {
-            *flow = ControlFlow::Exit;
+        match event {
+            Event::UserEvent(full) => window.set_fullscreen(full.then_some(Fullscreen::Borderless(None))),
+            Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *flow = ControlFlow::Exit,
+            _ => {}
         }
     })
 }

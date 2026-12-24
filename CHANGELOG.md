@@ -105,3 +105,9 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 
 ## v1.0.9
 - Si la captura se corta sola (por ejemplo en el modo escritorio), `rustclip.log` ahora dice cuándo, con qué código y las últimas líneas de ffmpeg. Antes ese fallo era silencioso.
+
+## v1.0.10
+- Las sesiones (y el buffer) ya no se cortan al tabular: una ventana a pantalla completa que no es un juego (Discord, un navegador) no le quita el sitio al juego.
+- Discord nunca se detecta como juego.
+- Pantalla completa en el reproductor: botón, doble clic o tecla F; Esc para salir.
+- El log apunta qué juego detecta y por qué termina cada captura. El informe incluye también el log anterior si se ha rotado.

@@ -76,6 +76,9 @@ body.selecting #toast{bottom:88px}
 #editor{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px}
 @media(max-width:860px){#editor{grid-template-columns:1fr}}
 video{width:100%;max-height:62vh;background:#000;border-radius:var(--r);box-shadow:var(--shadow)}
+body.full{overflow:hidden}
+body.full #stage{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;padding:0 16px 8px;background:var(--bg)}
+body.full #stage video{flex:1;min-height:0;max-height:none;margin:0 -16px;width:calc(100% + 32px);border-radius:0;box-shadow:none}
 #ruler{position:relative;height:22px;margin:12px 0 -8px;pointer-events:none;color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums}
 #ruler i{position:absolute;top:0;bottom:0;border-left:1px solid var(--line);padding:2px 0 0 4px;font-style:normal;white-space:nowrap}
 #marks{position:absolute;inset:0;pointer-events:none}
@@ -170,11 +173,11 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
 <section id="view" hidden>
   <div class="bar"><button id="back">← Clips</button><input type="text" id="title" style="flex:1"><button id="rename">Renombrar</button><button class="icon" id="favbtn" title="Favorito"></button></div>
   <div id="editor">
-    <div>
+    <div id="stage">
       <video id="video" preload="metadata"></video>
       <div id="ruler"></div>
       <div id="timeline"><div id="sel"></div><div id="marks"></div><div id="head"></div><div class="handle" id="h0"></div><div class="handle" id="h1"></div></div>
-      <div class="bar"><button id="play" class="primary">▶ Reproducir</button><button id="set0">Inicio aquí (I)</button><button id="set1">Fin aquí (O)</button><span id="times" class="hint"></span></div>
+      <div class="bar"><button id="play" class="primary">▶ Reproducir</button><button id="set0">Inicio aquí (I)</button><button id="set1">Fin aquí (O)</button><span id="times" class="hint"></span><button id="full" title="F">⛶ Pantalla completa</button></div>
     </div>
     <aside>
       <h2>Audio</h2><div id="tracks"></div>
@@ -395,7 +398,7 @@ addEventListener('blur', () => $('#menu').hidden = true);
 addEventListener('contextmenu', e => { if (!e.target.closest('.card')) e.preventDefault() });
 
 function show(id) {
-  if (id !== 'view') stop();
+  if (id !== 'view') { fullscreen(false); stop() }
   for (const s of ['library', 'view', 'settings']) $('#' + s).hidden = s !== id;
   $('#tab-clips').classList.toggle('on', id !== 'settings' && !favView);
   $('#tab-favs').classList.toggle('on', id !== 'settings' && favView);
@@ -602,6 +605,17 @@ video.onwaiting = () => tracks.forEach(t => t.audio.pause());
 video.onplaying = () => sync(true);
 video.onerror = () => toast(T('No se pudo leer el vídeo'));
 video.onclick = toggle; $('#play').onclick = toggle;
+// Pantalla completa: el reproductor ocupa la página y la ventana nativa ocupa el monitor.
+function fullscreen(on) {
+  if (document.body.classList.contains('full') === on) return;
+  document.body.classList.toggle('full', on);
+  window.ipc?.postMessage(on ? 'fullscreen' : 'window');
+  $('#full').textContent = T(on ? '⛶ Salir de pantalla completa' : '⛶ Pantalla completa');
+  paintRuler(); paint();
+}
+const toggleFull = () => fullscreen(!document.body.classList.contains('full'));
+$('#full').onclick = e => { e.target.blur(); toggleFull() };
+video.ondblclick = toggleFull;
 function setA(x) { a = Math.max(0, Math.min(x, b - .5)); paint() }
 function setB(x) { b = Math.min(duration, Math.max(x, a + .5)); paint() }
 $('#set0').onclick = () => setA(video.currentTime);
@@ -745,6 +759,8 @@ addEventListener('keydown', e => {
   if (e.ctrlKey && e.code === 'KeyA' && !$('#library').hidden && e.target.tagName !== 'INPUT') { e.preventDefault(); visibleNames.forEach(n => selected.add(n)); paintSel() }
   if (!cur || e.target.tagName === 'INPUT') return;
   if (e.code === 'Space') { e.preventDefault(); toggle() }
+  if (e.code === 'KeyF' && !e.repeat) toggleFull();
+  if (e.key === 'Escape') fullscreen(false);
   if (e.code === 'KeyI') setA(video.currentTime);
   if (e.code === 'KeyO') setB(video.currentTime);
   if (e.code === 'ArrowLeft') video.currentTime -= 1;

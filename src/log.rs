@@ -82,7 +82,9 @@ pub fn init(tag: &str) {
 /// Informe para mandar a quien da soporte: versión, ajustes (sin rutas ni nombres) y el final de los registros.
 pub fn report() -> std::io::Result<PathBuf> {
     fn tail(p: PathBuf, n: usize) -> String {
-        let s = std::fs::read_to_string(p).unwrap_or_default();
+        // El log rotado va delante: justo tras rotar, el actual casi no tiene nada.
+        let mut s = std::fs::read_to_string(p.with_extension("old.log")).unwrap_or_default();
+        s += &std::fs::read_to_string(&p).unwrap_or_default();
         let lines: Vec<&str> = s.lines().collect();
         lines[lines.len().saturating_sub(n)..].join("\n")
     }
