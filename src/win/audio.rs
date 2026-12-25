@@ -28,7 +28,7 @@ fn target(shared: &Shared, src: Source) -> Option<(u32, bool)> {
         return None;
     }
     match src {
-        Source::Game => game.map(|p| (p, true)),
+        Source::Game => game.filter(|_| cfg.grabar_juego).map(|p| (p, true)),
         // Todo menos el juego (o menos RustClip en modo escritorio).
         Source::System => cfg.grabar_sistema.then(|| (game.unwrap_or_else(std::process::id), false)),
         Source::Mic => cfg.microfono.then_some((0, false)),

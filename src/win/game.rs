@@ -24,6 +24,8 @@ struct Window {
     pid: u32,
     path: String,
     exe: String,
+    /// Ruta con sus mayúsculas, para sacar un nombre bonito.
+    real_path: String,
 }
 
 fn info(hwnd: HWND) -> Option<Window> {
@@ -39,9 +41,10 @@ fn info(hwnd: HWND) -> Option<Window> {
         let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut len);
         let _ = CloseHandle(h);
         ok.ok()?;
-        let path = String::from_utf16_lossy(&buf[..len as usize]).to_lowercase();
+        let real_path = String::from_utf16_lossy(&buf[..len as usize]);
+        let path = real_path.to_lowercase();
         let exe = path.rsplit('\\').next()?.to_string();
-        Some(Window { hwnd, pid, path, exe })
+        Some(Window { hwnd, pid, path, exe, real_path })
     }
 }
 
@@ -71,7 +74,7 @@ fn fullscreen(hwnd: HWND) -> bool {
 /// Pruebas firmes de que es un juego: lo marcó el usuario o está en una carpeta de juegos.
 fn strong(w: &Window, cfg: &Config) -> bool {
     // Con ajustes propios cuenta como juego (o, si pidió no grabarlo, como si no existiera).
-    if let Some(p) = cfg.profile(&w.exe) {
+    if let Some(p) = cfg.profile(&w.exe).filter(|p| p.on()) {
         return p.modo != "nada";
     }
     if cfg.juegos.iter().any(|g| g.eq_ignore_ascii_case(&w.exe)) {
@@ -86,6 +89,12 @@ fn strong(w: &Window, cfg: &Config) -> bool {
         && !w.path.contains("\\launcher\\")
         && !w.path.contains("riot client");
     library || w.exe.contains("gtaprocess")
+}
+
+/// En «Programas ignorados» y sin que el usuario lo haya añadido como juego.
+fn ignored(exe: &str, cfg: &Config) -> bool {
+    let has = |list: &[String]| list.iter().any(|g| g.eq_ignore_ascii_case(exe));
+    has(&cfg.ignorar) && !has(&cfg.juegos)
 }
 
 fn is_game(w: &Window, cfg: &Config, foreground: bool) -> bool {
@@ -128,7 +137,13 @@ pub fn open_windows() -> Vec<(String, String)> {
         .collect()
 }
 
-fn to_game(w: &Window, previous: Option<&Game>) -> Game {
+/// Nombre detectado (el que se propone en «Ajustes personalizados»).
+fn detected_name(w: &Window) -> String {
+    let exe = w.real_path.rsplit('\\').next().unwrap_or(&w.exe);
+    crate::games::pretty(&w.real_path, exe)
+}
+
+fn to_game(w: &Window, previous: Option<&Game>, cfg: &Config) -> Game {
     // El appid de Steam solo se busca cuando cambia el juego.
     let appid = match previous {
         Some(g) if g.pid == w.pid => g.appid,
@@ -139,11 +154,7 @@ fn to_game(w: &Window, previous: Option<&Game>) -> Game {
         appid,
         hwnd: w.hwnd.0 as usize as u64,
         pid: w.pid,
-        name: {
-            let n = w.exe.trim_end_matches(".exe");
-            let mut c = n.chars();
-            c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
-        },
+        name: cfg.custom_name(&w.exe).map(String::from).unwrap_or_else(|| detected_name(w)),
     }
 }
 
@@ -160,16 +171,21 @@ pub fn mark_foreground(shared: &Shared) {
         }
         *shared.config.write().unwrap() = c;
     }
+    crate::games::record(&w.exe, &detected_name(&w));
     let previous = shared.game.lock().unwrap().clone();
-    *shared.game.lock().unwrap() = Some(to_game(&w, previous.as_ref()));
+    let cfg = shared.config.read().unwrap().clone();
+    *shared.game.lock().unwrap() = Some(to_game(&w, previous.as_ref(), &cfg));
 }
 
-fn set_game(shared: &Shared, game: Option<Game>, exe: &str) {
+fn set_game(shared: &Shared, game: Option<Game>, window: Option<&Window>) {
     let mut slot = shared.game.lock().unwrap();
     if slot.as_ref().map(|g| g.hwnd) != game.as_ref().map(|g| g.hwnd) {
-        match &game {
-            Some(g) => crate::log::info(&format!("juego detectado: {exe} (ventana {:#x})", g.hwnd)),
-            None => crate::log::info("ya no hay ningún juego abierto"),
+        match (&game, window) {
+            (Some(g), Some(w)) => {
+                crate::log::info(&format!("juego detectado: {} (ventana {:#x})", w.exe, g.hwnd));
+                crate::games::record(&w.exe, &detected_name(w));
+            }
+            _ => crate::log::info("ya no hay ningún juego abierto"),
         }
     }
     *slot = game;
@@ -181,14 +197,14 @@ fn detect(shared: &Shared) {
     // La ventana del juego actual, si sigue existiendo (Alt-Tab, minimizado).
     let alive = current
         .as_ref()
-        .and_then(|g| info(HWND(g.hwnd as usize as *mut _)).filter(|w| w.pid == g.pid && !cfg.excluded(&w.exe)));
+        .and_then(|g| info(HWND(g.hwnd as usize as *mut _)).filter(|w| w.pid == g.pid && !cfg.excluded(&w.exe) && !ignored(&w.exe, &cfg)));
     let in_session = shared.session.lock().unwrap().active;
     // El juego que está delante manda, pero algo que solo está a pantalla completa (un chat,
     // un navegador) no le quita el sitio a un juego seguro ni corta una sesión en marcha.
     if let Some(w) = info(unsafe { GetForegroundWindow() }) {
         let keep = alive.as_ref().is_some_and(|a| a.hwnd != w.hwnd && (in_session || strong(a, &cfg)));
         if is_game(&w, &cfg, true) && (!keep || strong(&w, &cfg)) {
-            set_game(shared, Some(to_game(&w, current.as_ref())), &w.exe);
+            set_game(shared, Some(to_game(&w, current.as_ref(), &cfg)), Some(&w));
             return;
         }
     }
@@ -196,8 +212,7 @@ fn detect(shared: &Shared) {
         return;
     }
     let found = all_windows().into_iter().find(|w| is_game(w, &cfg, false));
-    let exe = found.as_ref().map(|w| w.exe.clone()).unwrap_or_default();
-    set_game(shared, found.as_ref().map(|w| to_game(w, current.as_ref())), &exe);
+    set_game(shared, found.as_ref().map(|w| to_game(w, current.as_ref(), &cfg)), found.as_ref());
 }
 
 pub fn spawn(shared: &Arc<Shared>) {

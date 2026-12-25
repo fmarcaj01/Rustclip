@@ -107,12 +107,14 @@ h2{font-size:15px;margin:0 0 14px;font-weight:700}
 .track input[type=range]{grid-column:1/-1;accent-color:var(--accent)}
 #settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;gap:18px;max-width:1500px;margin:auto}
 #settings .box{display:flex;flex-direction:column}
-#settings .box.wide{grid-column:1/-1}
-.profile{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
-.profile b{flex:1;min-width:180px;overflow-wrap:anywhere}
+#pergame{max-width:640px;margin:auto;display:flex;flex-direction:column;gap:18px}
+#pergame[hidden],#pergame [hidden]{display:none}
+#pergame .box{display:flex;flex-direction:column}
+#pergame label.row select,#pergame label.row input[type=text]{width:260px}
+#gamebox{display:flex;flex-direction:column}
+#gdelete{align-self:flex-start;margin-top:12px}
 .pair [hidden]{display:none}.pair{display:flex;gap:6px;align-items:center;min-width:0}.pair select{flex:1;min-width:0;max-width:190px}.pair button.icon{flex:none;width:36px;height:36px}
 #pick{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#games{max-height:96px;overflow:auto}
 @media(max-width:1000px){#settings{grid-template-columns:repeat(2,minmax(0,1fr))}#settings .box:last-child{grid-column:span 2}}
 @media(max-width:640px){#settings{grid-template-columns:1fr;grid-auto-rows:auto}}
 #settings .box{animation:in .5s var(--ease) backwards}
@@ -159,7 +161,7 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
 <header>
   <div class="hero"></div>
   <div class="logo"><b></b><div>Rust<span>Clip</span></div></div>
-  <nav><button id="tab-clips" class="on">Clips</button><button id="tab-favs">Favoritos</button><button id="tab-settings">Ajustes</button></nav>
+  <nav><button id="tab-clips" class="on">Clips</button><button id="tab-favs">Favoritos</button><button id="tab-settings">Ajustes</button><button id="tab-games">Ajustes personalizados</button></nav>
   <div id="status">Conectando…</div>
   <button class="icon" id="pausebtn" title="Pausar / reanudar grabación" hidden>⏸</button>
   <div id="sess" hidden><button id="sessbtn"></button><button id="cutbtn" title="Guarda la sesión entera y empieza otra">Guardar y empezar otra</button></div>
@@ -254,18 +256,37 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
     <div id="upres" hidden></div>
     <label class="row">Si algo falla <button id="report">Crear informe</button></label>
     <p class="hint">Genera un archivo con los errores y tus ajustes (sin rutas ni nombres) para mandárselo a quien te ayude.</p></div>
-  <div class="box wide"><h2>Ajustes por juego</h2>
-    <p class="hint">Cada juego puede grabarse a su manera. Abre el juego, elígelo en la lista y añádelo. Lo que dejes en «General» usa los ajustes de arriba. No se aplica al grabar el escritorio.</p>
-    <div id="profiles"></div>
-    <div class="pair"><select id="windows3" style="flex:1;min-width:0;max-width:420px"></select><button id="addprofile">Añadir</button></div></div>
   <div class="box"><h2>Programas ignorados</h2>
     <p class="hint">RustClip nunca los tratará como juegos (por ejemplo el navegador o un editor de música).</p>
     <div id="ignored"></div>
     <div class="pair" style="margin-top:auto"><select id="windows2" style="flex:1;min-width:0"></select><button id="add2">Añadir</button></div></div>
-  <div class="box"><h2>Mis juegos</h2>
+</section>
+
+<section id="pergame" hidden>
+  <div class="box"><h2>Ajustes personalizados</h2>
+    <p class="hint">Los juegos aparecen aquí según los vas abriendo. Si apagas el interruptor, el juego usa los Ajustes generales.</p>
+    <label class="row">Juego <select id="gamesel"></select></label>
+    <p class="hint" id="nogames" hidden>Todavía no hay juegos. Abre uno, o añade su ventana abajo (o con la tecla de marcar juego).</p>
+    <div id="gamebox">
+      <label class="row">Nombre <input type="text" id="gname" maxlength="60"></label>
+      <label class="row">Ajustes personalizados <span class="pair"><span id="gstate"></span><input type="checkbox" id="gon"></span></label>
+      <div id="gopts">
+        <label class="row">Qué grabar <select data-p="modo"><option value="clips">Solo clips</option><option value="sesion">Sesión completa</option><option value="nada">No grabar</option></select></label>
+        <div id="gvideo">
+          <label class="row" id="gdur">Duración del clip <select data-p="segundos" data-num></select></label>
+          <label class="row">Resolución <select data-p="resolucion" data-num><option value="480">480p</option><option value="720">720p</option><option value="1080">1080p</option></select></label>
+          <label class="row">Fotogramas <select data-p="fps" data-num><option value="15">15 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
+          <label class="row">Audio <select data-p="audio"><option value="juego">Solo el juego</option><option value="todo">Todo el audio del PC</option><option value="nada">Sin audio</option></select></label>
+          <label class="row" id="gmic">Micrófono <input type="checkbox" id="gmicbox"></label>
+        </div>
+        <p class="hint" id="gsess">La sesión se graba desde que abres el juego hasta que lo cierras o la paras. Con la tecla de sesión se guarda y empieza otra.</p>
+      </div>
+      <p class="hint" id="gdesk" hidden>Tienes activado «Grabar escritorio»: estos ajustes no se aplican mientras siga activado.</p>
+      <button id="gdelete" class="danger">Borrar juego de la lista</button>
+    </div></div>
+  <div class="box"><h2>Añadir un juego</h2>
     <p class="hint">Los juegos de Steam, Riot, Epic, FiveM y los de pantalla completa se detectan solos. Añade aquí los que no.</p>
-    <div id="games"></div>
-    <div class="pair" style="margin-top:auto"><select id="windows" style="flex:1;min-width:0"></select><button id="add">Añadir</button></div></div>
+    <div class="pair"><select id="windows" style="flex:1;min-width:0;max-width:none"></select><button id="add">Añadir</button></div></div>
 </section>
 </main>
 <div id="selbar" hidden><span id="selcount"></span><button id="selfav"></button><button id="selall">Seleccionar todos</button><button id="seldel" class="danger">Borrar</button><button class="icon" id="selclear" title="Quitar selección">✕</button></div>
@@ -406,9 +427,11 @@ addEventListener('contextmenu', e => { if (!e.target.closest('.card')) e.prevent
 
 function show(id) {
   if (id !== 'view') { fullscreen(false); stop() }
-  for (const s of ['library', 'view', 'settings']) $('#' + s).hidden = s !== id;
-  $('#tab-clips').classList.toggle('on', id !== 'settings' && !favView);
-  $('#tab-favs').classList.toggle('on', id !== 'settings' && favView);
+  for (const s of ['library', 'view', 'settings', 'pergame']) $('#' + s).hidden = s !== id;
+  const lib = id === 'library' || id === 'view';
+  $('#tab-clips').classList.toggle('on', lib && !favView);
+  $('#tab-favs').classList.toggle('on', lib && favView);
+  $('#tab-games').classList.toggle('on', id === 'pergame');
   $('#tab-settings').classList.toggle('on', id === 'settings');
 }
 
@@ -677,8 +700,6 @@ async function loadSettings() {
   api('admin').then(r => $('#admin').checked = r.on).catch(() => {});
   await loadMics();
   const w = await api('windows');
-  $('#windows').replaceChildren(...w.map(([exe, title]) => el('option', {value: exe, textContent: `${title} (${exe})`})));
-  $('#windows3').replaceChildren(...w.map(([exe, title]) => el('option', {value: exe, textContent: `${title} (${exe})`})));
   $('#windows2').replaceChildren(...w.map(([exe, title]) => el('option', {value: exe, textContent: `${title} (${exe})`})));
 }
 function paintSettings() {
@@ -696,39 +717,66 @@ function paintSettings() {
   $('#ram').textContent = config.segundos === 0 ? T('Graba toda la partida en disco: unos {0} GB por hora. No usa RAM.', (mbMin * 60 / 1000).toFixed(1))
     : config.segundos > 60 ? T('Se guarda en disco, no en RAM: unos {0} MB por minuto ({1} GB para {2} min).', Math.round(mbMin), (mbMin * config.segundos / 60 / 1000).toFixed(1), config.segundos / 60)
     : T('RAM del grabador: unos {0} MB (es el vídeo que se guarda en memoria).', Math.round(config.segundos * config.mbps / 8));
-  paintProfiles();
+  paintGame();
   const ses = config.segundos === 0;
   $('#sesshint').textContent = ses ? T('Con tu tecla de clip se deja un marcador en la barra del vídeo. Al cerrar el juego la sesión se guarda sola.') : T('Elige «Sesión completa» en Vídeo → Duración del clip para grabar partidas enteras.');
   $('#s_toggle').disabled = $('#s_cut').disabled = !ses && lastStatus?.modo !== 'sesion';
   $('#s_toggle').textContent = lastStatus?.sesion?.activa ? T('⏹ Parar sesión') : T('⏺ Iniciar sesión');
   $('#ignored').replaceChildren(...config.ignorar.map(g => el('div', {className: 'item'}, g,
     el('button', {textContent: T('Quitar'), onclick: () => save({ignorar: config.ignorar.filter(x => x !== g)})}))));
-  $('#games').replaceChildren(...config.juegos.map(g => el('div', {className: 'item'}, g,
-    el('button', {textContent: T('Quitar'), onclick: () => save({juegos: config.juegos.filter(x => x !== g)})}))));
 }
-const MODES = [['', 'General'], ['sesion', 'Sesión completa'], ['clips', 'Solo clips'], ['nada', 'No grabar']];
 const gameKey = exe => exe.toLowerCase().split('_').filter(p => !/^b\d+$/.test(p)).join('_');
-function paintProfiles() {
-  const change = (exe, c) => save({perfiles: config.perfiles.map(p => p.exe === exe ? {...p, ...c} : p)});
-  const choice = (label, value, options, onchange) => {
-    const s = el('select', {title: T(label)}, ...options.map(([v, t]) => el('option', {value: v, textContent: t})));
-    s.value = value; s.onchange = () => onchange(s.value); return s;
-  };
-  $('#profiles').replaceChildren(...config.perfiles.map(p => {
-    // La duración solo tiene sentido si el juego graba clips.
-    const clips = p.modo === 'clips' || (p.modo === '' && config.segundos !== 0);
-    const durations = [[0, T('Duración: general')], ...[15, 30, 60, 300, 600, 1200, 1800].map(s => [s, s < 60 ? `${s} s` : `${s / 60} min`])];
-    return el('div', {className: 'profile'}, el('b', {textContent: p.exe}),
-      choice('Qué grabar', p.modo, MODES.map(([v, t]) => [v, T(t)]), v => change(p.exe, {modo: v})),
-      ...(clips ? [choice('Duración del clip', p.segundos, durations, v => change(p.exe, {segundos: +v}))] : []),
-      ...(p.modo !== 'nada' ? [choice('Calidad', p.calidad, [['', T('Calidad: general')], ['480p15', '480p · 15 fps'], ['720p30', '720p · 30 fps'], ['1080p60', '1080p · 60 fps']], v => change(p.exe, {calidad: v}))] : []),
-      el('button', {textContent: T('Quitar'), onclick: () => save({perfiles: config.perfiles.filter(x => x.exe !== p.exe)})}));
-  }));
-}
-$('#addprofile').onclick = () => {
-  const exe = gameKey($('#windows3').value);
-  if (exe && !config.perfiles.some(p => p.exe === exe)) save({perfiles: [...config.perfiles, {exe, modo: '', segundos: 0, calidad: ''}]});
+let myGames = [], chosen = '';
+const profileOf = exe => config.perfiles.find(p => p.exe === exe);
+const editProfile = (exe, change) => {
+  const base = profileOf(exe) || {exe, personalizado: false};
+  return save({perfiles: [...config.perfiles.filter(p => p.exe !== exe), {...base, ...change}]});
 };
+async function loadGames() {
+  config = await api('config');
+  myGames = await api('juegos');
+  if (!myGames.some(g => g.exe === chosen)) chosen = myGames[0]?.exe || '';
+  paintSettings();
+  const w = await api('windows');
+  $('#windows').replaceChildren(...w.map(([exe, title]) => el('option', {value: exe, textContent: `${title} (${exe})`})));
+}
+function paintGame() {
+  const sel = $('#gamesel');
+  sel.replaceChildren(...myGames.map(g => el('option', {value: g.exe, textContent: g.nombre})));
+  sel.value = chosen; sel.disabled = !myGames.length;
+  $('#nogames').hidden = !!myGames.length;
+  $('#gamebox').hidden = !chosen;
+  if (!chosen) return;
+  const p = profileOf(chosen), on = !!p?.personalizado;
+  $('#gname').value = myGames.find(g => g.exe === chosen)?.nombre || '';
+  $('#gname').title = chosen;
+  $('#gon').checked = on; $('#gstate').textContent = on ? 'ON' : 'OFF';
+  $('#gopts').hidden = !on;
+  $('#gdesk').hidden = !(on && config.modo_escritorio);
+  if (!on) return;
+  $('[data-p=segundos]').replaceChildren(...[15, 30, 60, 300, 600, 1200, 1800].map(s => el('option', {value: s, textContent: s < 60 ? `${s} s` : `${s / 60} min`})));
+  $$('[data-p]').forEach(i => i.value = p[i.dataset.p]);
+  $('#gmicbox').checked = !!p.microfono;
+  $('#gvideo').hidden = p.modo === 'nada';
+  $('#gdur').hidden = p.modo !== 'clips';
+  $('#gsess').hidden = p.modo !== 'sesion';
+  $('#gmic').hidden = p.audio === 'nada';
+}
+$('#gamesel').onchange = e => { chosen = e.target.value; paintGame() };
+$('#gon').onchange = e => editProfile(chosen, {personalizado: e.target.checked});
+$('#gmicbox').onchange = e => editProfile(chosen, {microfono: e.target.checked});
+$$('[data-p]').forEach(i => i.onchange = () => editProfile(chosen, {[i.dataset.p]: 'num' in i.dataset ? +i.value : i.value}));
+$('#gname').onchange = async e => { await editProfile(chosen, {nombre: e.target.value}); await loadGames() };
+$('#gdelete').onclick = () => {
+  const exe = chosen, name = $('#gname').value;
+  const remove = async cmd => { closeModal(); await api('juego_borrar', {name: exe, cmd}); toast(T('Quitado de la lista')); await loadGames() };
+  modal([el('h2', {textContent: T('¿Borrar {0} de la lista?', name)}),
+    el('p', {className: 'hint', textContent: T('Si solo lo quitas, volverá a aparecer cuando RustClip lo detecte otra vez. Si además lo ignoras, no se volverá a grabar.')}),
+    el('div', {className: 'actions'}, el('button', {textContent: T('Cancelar'), onclick: closeModal}),
+      el('button', {textContent: T('Quitar e ignorar'), onclick: () => remove('ignorar')}),
+      el('button', {className: 'primary', textContent: T('Solo quitar'), onclick: () => remove('')}))]);
+};
+$('#tab-games').onclick = () => { show('pergame'); loadGames() };
 async function save(change) {
   try { await api('save_config', {config: {...config, ...change}}); config = await api('config'); toast(T('Guardado')) } finally { paintSettings() }
 }
@@ -759,7 +807,12 @@ $('#micsel').onchange = e => save({microfono_id: e.target.value});
 $('#micrefresh').onclick = async () => { await loadMics(); toast(T('Entradas actualizadas')) };
 $('#pick').onclick = async () => { const {path} = await api('pick_folder'); if (path) save({carpeta: path}) };
 $('#add2').onclick = () => { const g = $('#windows2').value; if (g && !config.ignorar.some(x => x.toLowerCase() === g.toLowerCase())) save({ignorar: [...config.ignorar, g]}) };
-$('#add').onclick = () => { const g = $('#windows').value; if (g && !config.juegos.includes(g)) save({juegos: [...config.juegos, g]}) };
+$('#add').onclick = async () => {
+  const g = $('#windows').value;
+  if (!g) return;
+  await save({juegos: config.juegos.includes(g) ? config.juegos : [...config.juegos, g], ignorar: config.ignorar.filter(x => x.toLowerCase() !== g.toLowerCase())});
+  chosen = gameKey(g); await loadGames();
+};
 $('#tab-settings').onclick = () => { show('settings'); loadSettings() };
 
 const KEYS = {NumpadAdd: 'NumPlus', NumpadSubtract: 'NumMinus', NumpadMultiply: 'NumMul', NumpadDivide: 'NumDiv', NumpadDecimal: 'NumDot', NumpadEnter: 'Enter',

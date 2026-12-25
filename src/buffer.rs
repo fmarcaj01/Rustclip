@@ -137,6 +137,10 @@ pub struct AudioView {
 }
 
 impl AudioView {
+    pub fn is_empty(&self) -> bool {
+        self.chunks.is_empty()
+    }
+
     pub fn render(&self) -> Vec<u8> {
         render_chunks(self.chunks.iter().map(|(s, d)| (s, d.as_slice())), self.from, self.to)
     }

@@ -273,7 +273,11 @@ fn daemon() -> anyhow::Result<()> {
                                 let _ = std::fs::create_dir_all(&c.carpeta);
                                 *shared.error.lock().unwrap() = register_keys(&c);
                                 // Solo se reinicia la captura si cambia algo del vídeo.
-                                let video = |c: &Config| (c.segundos, c.fps, c.resolucion, c.mbps, c.monitor, c.codec.clone(), c.perfiles.clone());
+                                let exe = shared.game.lock().unwrap().as_ref().map(|g| g.exe.clone());
+                                let video = |c: &Config| {
+                                    let c = c.for_game(exe.as_deref().filter(|_| !c.modo_escritorio));
+                                    (c.segundos, c.fps, c.resolucion, c.mbps, c.monitor, c.codec)
+                                };
                                 if video(&old) != video(&c) {
                                     shared.version.fetch_add(1, Ordering::SeqCst);
                                 }

@@ -248,7 +248,11 @@ pub fn snapshot(
     for (i, (name, buf)) in audio.iter_mut().enumerate() {
         match buf {
             AudioBuf::Ram(r, _) => {
-                tracks.push((*name, PcmData::View(r.view(from, to))));
+                // Sin nada grabado (audio desactivado) no se crea una pista muda.
+                let view = r.view(from, to);
+                if !view.is_empty() {
+                    tracks.push((*name, PcmData::View(view)));
+                }
             }
             AudioBuf::Disk(dk) => {
                 if dk.is_empty() {
@@ -455,6 +459,7 @@ mod tests {
     /// Buffer en disco: 80 s sintéticos (más rápido que el tiempo real), ventana de 65 s y sesión completa.
     #[test]
     fn disco_y_sesion() {
+        sin_audio();
         let out = ffmpeg()
             .args(["-f", "lavfi", "-i", "testsrc=size=160x120:rate=30", "-t", "80",
                    "-c:v", "libx264", "-preset", "ultrafast", "-g", "15", "-bf", "0",
@@ -493,6 +498,32 @@ mod tests {
                 assert!(v.started().is_none());
             }
         }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Un clip «Sin audio» sale sin ninguna pista (lo llama `disco_y_sesion`).
+    fn sin_audio() {
+        let out = ffmpeg()
+            .args(["-f", "lavfi", "-i", "testsrc=size=160x120:rate=30", "-t", "4",
+                   "-c:v", "libx264", "-preset", "ultrafast", "-g", "15", "-bf", "0",
+                   "-f", "mpegts", "-flush_packets", "1", "pipe:1"])
+            .output()
+            .unwrap()
+            .stdout;
+        let root = std::env::temp_dir().join(format!("rustclip-mudo-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let keep = Some(Duration::from_secs(15));
+        let (mut v, mut a) = (VideoBuf::new(&root, keep), AudioBuf::new(&root, keep));
+        let base = Instant::now();
+        let chunks: Vec<&[u8]> = out.chunks(4096).collect();
+        for (i, c) in chunks.iter().enumerate() {
+            v.push(c, base + Duration::from_secs_f64(4.0 * (i + 1) as f64 / chunks.len() as f64));
+        }
+        let snap = snapshot(&mut v, &mut [("Juego", &mut a)], 0, false, &root.join("sc")).unwrap();
+        assert!(snap.tracks.is_empty());
+        let file = root.join("mudo.mp4");
+        write_clip(snap, &file, &MicOptions { denoise: false, gain: 1.0, sensitivity: 50 }).unwrap();
+        assert!(crate::library::probe(&file).unwrap().1.is_empty());
         std::fs::remove_dir_all(root).unwrap();
     }
 

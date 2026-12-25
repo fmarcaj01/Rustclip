@@ -114,3 +114,6 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 
 ## v1.0.11
 - Ajustes por juego (Ajustes → Ajustes por juego): sesión completa, solo clips o no grabar, y duración del clip y calidad propias.
+
+## v1.0.12
+- Pestaña nueva «Ajustes personalizados»: lista de los juegos detectados, con nombre editable, borrado y un interruptor por juego (modo, duración, resolución, fps, audio y micrófono). Sustituye a las tarjetas «Ajustes por juego» y «Mis juegos».

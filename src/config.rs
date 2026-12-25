@@ -50,6 +50,8 @@ pub struct Config {
     /// Grabar el monitor entero. Solo si el usuario lo activa.
     pub modo_escritorio: bool,
     pub grabar_sistema: bool,
+    /// Audio del propio juego (solo se apaga desde los ajustes de un juego).
+    pub grabar_juego: bool,
     /// Ejecutables que el usuario ha marcado como juegos.
     pub juegos: Vec<String>,
     pub carpeta: PathBuf,
@@ -62,17 +64,32 @@ pub struct Config {
     pub perfiles: Vec<Perfil>,
 }
 
-/// Lo que un juego cambia respecto a los ajustes generales. Vacío o 0 = lo general.
+/// Ajustes personalizados de un juego. Solo cuentan con el interruptor encendido.
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
 #[serde(default)]
 pub struct Perfil {
     /// Ejecutable normalizado con `game_key`.
     pub exe: String,
-    /// "" (general), "sesion", "clips" o "nada".
+    /// Nombre puesto por el usuario ("" = el detectado).
+    pub nombre: String,
+    pub personalizado: Option<bool>,
+    /// "sesion", "clips" o "nada".
     pub modo: String,
     /// Duración del clip.
     pub segundos: u64,
+    pub resolucion: u32,
+    pub fps: u32,
+    /// "juego" (solo el juego), "todo" o "nada".
+    pub audio: String,
+    pub microfono: Option<bool>,
+    /// Formato de la 1.0.11; se convierte a resolución y fps.
     pub calidad: String,
+}
+
+impl Perfil {
+    pub fn on(&self) -> bool {
+        self.personalizado == Some(true)
+    }
 }
 
 /// Nombre estable de un ejecutable: sin mayúsculas ni números de compilación
@@ -119,6 +136,7 @@ impl Default for Config {
             tecla_marcar_juego: "F9".into(),
             modo_escritorio: false,
             grabar_sistema: true,
+            grabar_juego: true,
             juegos: Vec::new(),
             carpeta: home.join("Videos").join("RustClip"),
             limite_gb: 0,
@@ -195,17 +213,33 @@ impl Config {
         if self.codec != "auto" && !crate::clip::CODECS.contains(&self.codec.as_str()) {
             self.codec = "auto".into();
         }
+        let (segundos, res, fps, sistema, micro) = (self.segundos, self.resolucion, self.fps, self.grabar_sistema, self.microfono);
         let mut seen = std::collections::HashSet::new();
         self.perfiles.retain_mut(|p| {
             p.exe = game_key(&p.exe);
-            if !["sesion", "clips", "nada"].contains(&p.modo.as_str()) {
-                p.modo.clear();
+            p.nombre = crate::games::clean(&p.nombre);
+            if p.personalizado.is_none() {
+                p.personalizado = Some(!p.modo.is_empty() || !p.calidad.is_empty());
+                if let Some((r, f)) = p.calidad.split_once('p') {
+                    (p.resolucion, p.fps) = (r.parse().unwrap_or(0), f.parse().unwrap_or(0));
+                }
             }
-            if !["480p15", "720p30", "1080p60"].contains(&p.calidad.as_str()) {
-                p.calidad.clear();
-            }
-            if p.segundos != 0 {
-                p.segundos = snap(p.segundos, &DURACIONES, false);
+            p.calidad.clear();
+            // Al encender el interruptor, lo que falte empieza igual que los ajustes generales.
+            if p.on() {
+                if !["sesion", "clips", "nada"].contains(&p.modo.as_str()) {
+                    p.modo = if segundos == 0 { "sesion" } else { "clips" }.into();
+                }
+                if p.segundos == 0 {
+                    p.segundos = if segundos == 0 { 60 } else { segundos };
+                }
+                p.segundos = snap(p.segundos, &DURACIONES, false).max(15);
+                p.resolucion = snap(if p.resolucion == 0 { res } else { p.resolucion } as u64, &[480, 720, 1080], false) as u32;
+                p.fps = snap(if p.fps == 0 { fps } else { p.fps } as u64, &[15, 30, 60], false) as u32;
+                if !["juego", "todo", "nada"].contains(&p.audio.as_str()) {
+                    p.audio = if sistema { "todo" } else { "juego" }.into();
+                }
+                p.microfono.get_or_insert(micro);
             }
             !p.exe.is_empty() && seen.insert(p.exe.clone())
         });
@@ -222,31 +256,30 @@ impl Config {
 
     /// El usuario pidió no grabar nada de este juego.
     pub fn excluded(&self, exe: &str) -> bool {
-        self.profile(exe).is_some_and(|p| p.modo == "nada")
+        self.profile(exe).is_some_and(|p| p.on() && p.modo == "nada")
+    }
+
+    /// Nombre que el usuario le ha puesto al juego.
+    pub fn custom_name(&self, exe: &str) -> Option<&str> {
+        self.profile(exe).map(|p| p.nombre.as_str()).filter(|n| !n.is_empty())
     }
 
     /// Los ajustes que valen mientras el juego abierto es `exe`.
     pub fn for_game(&self, exe: Option<&str>) -> Self {
         let mut c = self.clone();
-        let Some(p) = exe.and_then(|e| self.profile(e)) else { return c };
-        match p.modo.as_str() {
-            "sesion" => {
-                c.segundos = 0;
-                c.sesion_auto = true;
-            }
-            "clips" => {
-                c.segundos = match (p.segundos, self.segundos) {
-                    (0, 0) => 60,
-                    (0, general) => general,
-                    (own, _) => own,
-                }
-            }
-            _ if p.segundos != 0 && self.segundos != 0 => c.segundos = p.segundos,
-            _ => {}
+        let Some(p) = exe.and_then(|e| self.profile(e)).filter(|p| p.on()) else { return c };
+        if p.modo == "sesion" {
+            c.segundos = 0;
+            c.sesion_auto = true;
+        } else {
+            c.segundos = p.segundos;
         }
-        if !p.calidad.is_empty() {
-            c.calidad = p.calidad.clone();
-        }
+        c.calidad = "personalizada".into();
+        c.resolucion = p.resolucion;
+        c.fps = p.fps;
+        c.grabar_juego = p.audio != "nada";
+        c.grabar_sistema = p.audio == "todo";
+        c.microfono = p.audio != "nada" && p.microfono.unwrap_or(c.microfono);
         c.sanitize()
     }
 
@@ -361,28 +394,27 @@ mod tests {
 
     #[test]
     fn perfiles_por_juego() {
-        let perfil = |exe: &str, modo: &str, segundos, calidad: &str| Perfil { exe: exe.into(), modo: modo.into(), segundos, calidad: calidad.into() };
-        let c = Config {
-            perfiles: vec![
-                perfil("FiveM_b2802_GTAProcess.exe", "sesion", 0, "720p30"),
-                perfil("League of Legends.exe", "clips", 30, ""),
-                perfil("balatro.exe", "nada", 0, ""),
-            ],
-            sesion_auto: false,
-            ..Config::default()
-        }
-        .sanitize();
+        let on = |exe: &str, modo: &str, audio: &str| Perfil { exe: exe.into(), modo: modo.into(), audio: audio.into(), personalizado: Some(true), ..Default::default() };
+        let mut c = Config { sesion_auto: false, grabar_sistema: true, ..Config::default() };
+        c.perfiles = vec![
+            Perfil { resolucion: 720, fps: 30, ..on("FiveM_b2802_GTAProcess.exe", "sesion", "juego") },
+            Perfil { segundos: 30, ..on("League of Legends.exe", "clips", "nada") },
+            on("balatro.exe", "nada", ""),
+            Perfil { exe: "rdr2.exe".into(), nombre: "RDR: 2".into(), personalizado: Some(false), modo: "nada".into(), ..Default::default() },
+        ];
+        let c = c.sanitize();
         let f = c.for_game(Some("fivem_b3095_gtaprocess.exe"));
-        assert_eq!((f.segundos, f.sesion_auto, f.fps, f.mbps), (0, true, 30, 6));
-        assert_eq!(c.for_game(Some("league of legends.exe")).segundos, 30);
+        assert_eq!((f.segundos, f.sesion_auto, f.fps, f.mbps, f.grabar_juego, f.grabar_sistema), (0, true, 30, 6, true, false));
+        let l = c.for_game(Some("league of legends.exe"));
+        assert_eq!((l.segundos, l.grabar_juego, l.grabar_sistema, l.microfono), (30, false, false, false));
+        // Con el interruptor apagado manda la configuración general.
         assert!(c.excluded("Balatro.exe") && !c.excluded("rdr2.exe"));
         assert_eq!(c.for_game(Some("rdr2.exe")), c);
-        assert_eq!(c.for_game(None), c);
-        // Con lo general en sesiones, «solo clips» tiene que dar una duración válida.
-        let mut s = c.clone();
-        s.segundos = 0;
-        s.perfiles[1].segundos = 0;
-        assert_eq!(s.for_game(Some("league of legends.exe")).segundos, 60);
+        assert_eq!(c.custom_name("RDR2.exe"), Some("RDR 2"));
+        // Los ajustes de la 1.0.11 se conservan.
+        let old: Config = toml::from_str("[[perfiles]]\nexe='a.exe'\nmodo='sesion'\ncalidad='480p15'").unwrap();
+        let a = old.sanitize().for_game(Some("a.exe"));
+        assert_eq!((a.segundos, a.resolucion, a.fps), (0, 480, 15));
         // Y se puede guardar y volver a leer.
         assert_eq!(toml::from_str::<Config>(&toml::to_string_pretty(&c).unwrap()).unwrap(), c);
     }

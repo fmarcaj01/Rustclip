@@ -256,3 +256,21 @@ No grabar	Do not record	Ne pas enregistrer	Nicht aufnehmen	Не записыва
 Qué grabar	What to record	Quoi enregistrer	Was aufnehmen	Что записывать
 Duración: general	Length: general	Durée : générale	Länge: allgemein	Длина: общая
 Calidad: general	Quality: general	Qualité : générale	Qualität: allgemein	Качество: общее
+Ajustes personalizados	Custom settings	Réglages personnalisés	Eigene Einstellungen	Свои настройки
+Los juegos aparecen aquí según los vas abriendo. Si apagas el interruptor, el juego usa los Ajustes generales.	Games show up here as you open them. With the switch off, the game uses the general Settings.	Les jeux apparaissent ici au fur et à mesure que vous les ouvrez. Interrupteur désactivé, le jeu suit les Réglages généraux.	Spiele erscheinen hier, sobald du sie öffnest. Bei ausgeschaltetem Schalter gelten die allgemeinen Einstellungen.	Игры появляются здесь по мере запуска. Если переключатель выключен, действуют общие настройки.
+Juego	Game	Jeu	Spiel	Игра
+Todavía no hay juegos. Abre uno, o añade su ventana abajo (o con la tecla de marcar juego).	No games yet. Open one, or add its window below (or with the mark-game key).	Pas encore de jeux. Ouvrez-en un, ou ajoutez sa fenêtre ci-dessous (ou avec la touche de marquage).	Noch keine Spiele. Öffne eines oder füge sein Fenster unten hinzu (oder mit der Markier-Taste).	Пока нет игр. Запустите игру или добавьте её окно ниже (или клавишей отметки игры).
+Nombre	Name	Nom	Name	Название
+Fotogramas	Frame rate	Images par seconde	Bildrate	Частота кадров
+Solo el juego	Game only	Le jeu seulement	Nur das Spiel	Только игра
+Todo el audio del PC	All PC audio	Tout le son du PC	Gesamter PC-Ton	Весь звук ПК
+Sin audio	No audio	Sans audio	Ohne Ton	Без звука
+La sesión se graba desde que abres el juego hasta que lo cierras o la paras. Con la tecla de sesión se guarda y empieza otra.	The session records from when you open the game until you close it or stop it. The session key saves it and starts a new one.	La session s'enregistre de l'ouverture du jeu jusqu'à sa fermeture ou son arrêt. La touche de session la sauvegarde et en démarre une autre.	Die Sitzung läuft vom Öffnen des Spiels bis zum Schließen oder Stoppen. Die Sitzungstaste speichert sie und startet eine neue.	Сессия записывается с запуска игры до её закрытия или остановки. Клавиша сессии сохраняет её и начинает новую.
+Tienes activado «Grabar escritorio»: estos ajustes no se aplican mientras siga activado.	“Record desktop” is on: these settings do not apply while it stays on.	« Enregistrer le bureau » est activé : ces réglages ne s'appliquent pas tant qu'il le reste.	„Desktop aufnehmen“ ist aktiv: Diese Einstellungen gelten solange nicht.	Включена запись рабочего стола: пока она включена, эти настройки не действуют.
+Borrar juego de la lista	Remove game from list	Retirer le jeu de la liste	Spiel aus der Liste entfernen	Убрать игру из списка
+Añadir un juego	Add a game	Ajouter un jeu	Spiel hinzufügen	Добавить игру
+Quitado de la lista	Removed from the list	Retiré de la liste	Aus der Liste entfernt	Убрано из списка
+¿Borrar {0} de la lista?	Remove {0} from the list?	Retirer {0} de la liste ?	{0} aus der Liste entfernen?	Убрать {0} из списка?
+Si solo lo quitas, volverá a aparecer cuando RustClip lo detecte otra vez. Si además lo ignoras, no se volverá a grabar.	If you only remove it, it will come back when RustClip detects it again. If you also ignore it, it will not be recorded again.	Si vous le retirez seulement, il reviendra quand RustClip le détectera. Si vous l'ignorez aussi, il ne sera plus enregistré.	Nur entfernt, taucht es wieder auf, sobald RustClip es erkennt. Wird es auch ignoriert, wird es nicht mehr aufgenommen.	Если только убрать, игра появится снова, когда RustClip её обнаружит. Если ещё и игнорировать, она больше не будет записываться.
+Quitar e ignorar	Remove and ignore	Retirer et ignorer	Entfernen und ignorieren	Убрать и игнорировать
+Solo quitar	Just remove	Retirer seulement	Nur entfernen	Только убрать

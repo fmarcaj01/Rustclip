@@ -339,6 +339,20 @@ fn share_job(cfg: Config, name: String) {
     });
 }
 
+/// Juegos para «Ajustes personalizados»: los vistos, los añadidos a mano y los ya personalizados.
+fn game_list(cfg: &Config) -> Value {
+    let mut all = crate::games::load();
+    for exe in cfg.juegos.iter().chain(cfg.perfiles.iter().map(|p| &p.exe)) {
+        all.entry(config::game_key(exe)).or_insert_with(|| crate::games::pretty("", exe));
+    }
+    let mut list: Vec<(String, String)> = all
+        .into_iter()
+        .map(|(exe, name)| (cfg.custom_name(&exe).map(String::from).unwrap_or(name), exe))
+        .collect();
+    list.sort_by_key(|(name, _)| name.to_lowercase());
+    json!(list.into_iter().map(|(nombre, exe)| json!({"exe": exe, "nombre": nombre})).collect::<Vec<_>>())
+}
+
 fn list(cfg: &Config) -> Value {
     let mut v: Vec<_> = std::fs::read_dir(&cfg.carpeta)
         .into_iter()
@@ -471,6 +485,18 @@ fn api(action: &str, r: Request) -> Result<Response> {
         "share_status" => ok(serde_json::to_value(JOB.lock().unwrap().clone())?),
         "share_cancel" => {
             CANCEL.store(true, Ordering::SeqCst);
+            ok(json!({}))
+        }
+        "juegos" => ok(game_list(&cfg)),
+        "juego_borrar" => {
+            let key = config::game_key(&r.name);
+            crate::games::remove(&key);
+            cfg.perfiles.retain(|p| p.exe != key);
+            cfg.juegos.retain(|g| config::game_key(g) != key);
+            if r.cmd == "ignorar" && !cfg.ignorar.iter().any(|g| config::game_key(g) == key) {
+                cfg.ignorar.push(key);
+            }
+            cfg.save()?;
             ok(json!({}))
         }
         "mics" => ok(json!(crate::platform_mics())),

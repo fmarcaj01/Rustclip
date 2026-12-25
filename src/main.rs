@@ -5,6 +5,7 @@ mod buffer;
 mod clip;
 mod cleanup;
 mod config;
+mod games;
 mod i18n;
 mod cover;
 mod library;
