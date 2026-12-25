@@ -58,6 +58,31 @@ pub struct Config {
     pub limite_gb: u32,
     /// Borrar los clips que no son favoritos con más de estos días (0 = nunca).
     pub borrar_dias: u32,
+    /// Ajustes propios de cada juego. Va al final: en TOML las tablas tienen que ir detrás.
+    pub perfiles: Vec<Perfil>,
+}
+
+/// Lo que un juego cambia respecto a los ajustes generales. Vacío o 0 = lo general.
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
+#[serde(default)]
+pub struct Perfil {
+    /// Ejecutable normalizado con `game_key`.
+    pub exe: String,
+    /// "" (general), "sesion", "clips" o "nada".
+    pub modo: String,
+    /// Duración del clip.
+    pub segundos: u64,
+    pub calidad: String,
+}
+
+/// Nombre estable de un ejecutable: sin mayúsculas ni números de compilación
+/// (FiveM_b2802_GTAProcess.exe cambia de nombre con cada versión del juego).
+pub fn game_key(exe: &str) -> String {
+    exe.to_lowercase()
+        .split('_')
+        .filter(|p| !(p.len() > 1 && p.starts_with('b') && p[1..].chars().all(|c| c.is_ascii_digit())))
+        .collect::<Vec<_>>()
+        .join("_")
 }
 
 impl Default for Config {
@@ -98,6 +123,7 @@ impl Default for Config {
             carpeta: home.join("Videos").join("RustClip"),
             limite_gb: 0,
             borrar_dias: 0,
+            perfiles: Vec::new(),
             ignorar: [
                 "explorer.exe", "brave.exe", "chrome.exe", "msedge.exe", "firefox.exe", "opera.exe",
                 "vlc.exe", "mpc-hc64.exe", "discord.exe", "spotify.exe", "obs64.exe", "code.exe",
@@ -169,10 +195,59 @@ impl Config {
         if self.codec != "auto" && !crate::clip::CODECS.contains(&self.codec.as_str()) {
             self.codec = "auto".into();
         }
+        let mut seen = std::collections::HashSet::new();
+        self.perfiles.retain_mut(|p| {
+            p.exe = game_key(&p.exe);
+            if !["sesion", "clips", "nada"].contains(&p.modo.as_str()) {
+                p.modo.clear();
+            }
+            if !["480p15", "720p30", "1080p60"].contains(&p.calidad.as_str()) {
+                p.calidad.clear();
+            }
+            if p.segundos != 0 {
+                p.segundos = snap(p.segundos, &DURACIONES, false);
+            }
+            !p.exe.is_empty() && seen.insert(p.exe.clone())
+        });
         self.micro_volumen = self.micro_volumen.min(500);
         self.micro_sensibilidad = self.micro_sensibilidad.min(100);
         self.volumen_aviso = self.volumen_aviso.min(100);
         self
+    }
+
+    pub fn profile(&self, exe: &str) -> Option<&Perfil> {
+        let key = game_key(exe);
+        self.perfiles.iter().find(|p| p.exe == key)
+    }
+
+    /// El usuario pidió no grabar nada de este juego.
+    pub fn excluded(&self, exe: &str) -> bool {
+        self.profile(exe).is_some_and(|p| p.modo == "nada")
+    }
+
+    /// Los ajustes que valen mientras el juego abierto es `exe`.
+    pub fn for_game(&self, exe: Option<&str>) -> Self {
+        let mut c = self.clone();
+        let Some(p) = exe.and_then(|e| self.profile(e)) else { return c };
+        match p.modo.as_str() {
+            "sesion" => {
+                c.segundos = 0;
+                c.sesion_auto = true;
+            }
+            "clips" => {
+                c.segundos = match (p.segundos, self.segundos) {
+                    (0, 0) => 60,
+                    (0, general) => general,
+                    (own, _) => own,
+                }
+            }
+            _ if p.segundos != 0 && self.segundos != 0 => c.segundos = p.segundos,
+            _ => {}
+        }
+        if !p.calidad.is_empty() {
+            c.calidad = p.calidad.clone();
+        }
+        c.sanitize()
     }
 
     /// Lee config.toml; si no existe lo crea. Si está mal escrito devuelve error sin pisarlo.
@@ -282,6 +357,34 @@ mod tests {
         for k in ["Home", "End", "Insert", "Delete", "PageUp", "PageDown", "Up", "NumMinus", "NumMul", "NumDiv", "NumDot", "PrintScreen"] {
             assert!(parse_key(k).is_ok(), "{k}");
         }
+    }
+
+    #[test]
+    fn perfiles_por_juego() {
+        let perfil = |exe: &str, modo: &str, segundos, calidad: &str| Perfil { exe: exe.into(), modo: modo.into(), segundos, calidad: calidad.into() };
+        let c = Config {
+            perfiles: vec![
+                perfil("FiveM_b2802_GTAProcess.exe", "sesion", 0, "720p30"),
+                perfil("League of Legends.exe", "clips", 30, ""),
+                perfil("balatro.exe", "nada", 0, ""),
+            ],
+            sesion_auto: false,
+            ..Config::default()
+        }
+        .sanitize();
+        let f = c.for_game(Some("fivem_b3095_gtaprocess.exe"));
+        assert_eq!((f.segundos, f.sesion_auto, f.fps, f.mbps), (0, true, 30, 6));
+        assert_eq!(c.for_game(Some("league of legends.exe")).segundos, 30);
+        assert!(c.excluded("Balatro.exe") && !c.excluded("rdr2.exe"));
+        assert_eq!(c.for_game(Some("rdr2.exe")), c);
+        assert_eq!(c.for_game(None), c);
+        // Con lo general en sesiones, «solo clips» tiene que dar una duración válida.
+        let mut s = c.clone();
+        s.segundos = 0;
+        s.perfiles[1].segundos = 0;
+        assert_eq!(s.for_game(Some("league of legends.exe")).segundos, 60);
+        // Y se puede guardar y volver a leer.
+        assert_eq!(toml::from_str::<Config>(&toml::to_string_pretty(&c).unwrap()).unwrap(), c);
     }
 
     #[test]

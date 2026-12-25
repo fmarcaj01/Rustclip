@@ -18,7 +18,7 @@ enum Source {
 /// Qué capturar ahora mismo: (pid, incluir árbol). None = nada.
 /// Si no se está grabando vídeo, tampoco se graba audio.
 fn target(shared: &Shared, src: Source) -> Option<(u32, bool)> {
-    let cfg = shared.config.read().unwrap();
+    let cfg = shared.effective();
     // En modo sesión no hay audio sin sesión en marcha.
     if cfg.segundos == 0 && !shared.session.lock().unwrap().active {
         return None;

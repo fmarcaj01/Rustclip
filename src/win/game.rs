@@ -70,6 +70,10 @@ fn fullscreen(hwnd: HWND) -> bool {
 
 /// Pruebas firmes de que es un juego: lo marcó el usuario o está en una carpeta de juegos.
 fn strong(w: &Window, cfg: &Config) -> bool {
+    // Con ajustes propios cuenta como juego (o, si pidió no grabarlo, como si no existiera).
+    if let Some(p) = cfg.profile(&w.exe) {
+        return p.modo != "nada";
+    }
     if cfg.juegos.iter().any(|g| g.eq_ignore_ascii_case(&w.exe)) {
         return true;
     }
@@ -85,7 +89,7 @@ fn strong(w: &Window, cfg: &Config) -> bool {
 }
 
 fn is_game(w: &Window, cfg: &Config, foreground: bool) -> bool {
-    if NEVER.contains(&w.exe.as_str()) || !big_enough(w.hwnd) {
+    if NEVER.contains(&w.exe.as_str()) || cfg.excluded(&w.exe) || !big_enough(w.hwnd) {
         return false;
     }
     if strong(w, cfg) {
@@ -131,6 +135,7 @@ fn to_game(w: &Window, previous: Option<&Game>) -> Game {
         _ => crate::cover::steam_appid(&w.path),
     };
     Game {
+        exe: w.exe.clone(),
         appid,
         hwnd: w.hwnd.0 as usize as u64,
         pid: w.pid,
@@ -145,7 +150,7 @@ fn to_game(w: &Window, previous: Option<&Game>) -> Game {
 /// F9: la ventana activa es un juego, y se recuerda para la próxima vez.
 pub fn mark_foreground(shared: &Shared) {
     let Some(w) = info(unsafe { GetForegroundWindow() }) else { return };
-    if NEVER.contains(&w.exe.as_str()) {
+    if NEVER.contains(&w.exe.as_str()) || shared.config.read().unwrap().excluded(&w.exe) {
         return;
     }
     if let Ok(mut c) = Config::load() {
@@ -174,7 +179,9 @@ fn detect(shared: &Shared) {
     let cfg = shared.config.read().unwrap().clone();
     let current = shared.game.lock().unwrap().clone();
     // La ventana del juego actual, si sigue existiendo (Alt-Tab, minimizado).
-    let alive = current.as_ref().and_then(|g| info(HWND(g.hwnd as usize as *mut _)).filter(|w| w.pid == g.pid));
+    let alive = current
+        .as_ref()
+        .and_then(|g| info(HWND(g.hwnd as usize as *mut _)).filter(|w| w.pid == g.pid && !cfg.excluded(&w.exe)));
     let in_session = shared.session.lock().unwrap().active;
     // El juego que está delante manda, pero algo que solo está a pantalla completa (un chat,
     // un navegador) no le quita el sitio a un juego seguro ni corta una sesión en marcha.

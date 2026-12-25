@@ -58,6 +58,17 @@ pub struct Game {
     pub hwnd: u64,
     pub pid: u32,
     pub name: String,
+    pub exe: String,
+}
+
+impl Shared {
+    /// Ajustes en vigor: los generales con lo que cambie el juego abierto.
+    pub fn effective(&self) -> Config {
+        let exe = self.game.lock().unwrap().as_ref().map(|g| g.exe.clone());
+        let c = self.config.read().unwrap();
+        // En modo escritorio se graba la pantalla, no un juego concreto.
+        c.for_game(exe.as_deref().filter(|_| !c.modo_escritorio))
+    }
 }
 
 pub fn reveal(path: &std::path::Path, select: bool) {
@@ -262,7 +273,7 @@ fn daemon() -> anyhow::Result<()> {
                                 let _ = std::fs::create_dir_all(&c.carpeta);
                                 *shared.error.lock().unwrap() = register_keys(&c);
                                 // Solo se reinicia la captura si cambia algo del vídeo.
-                                let video = |c: &Config| (c.segundos, c.fps, c.resolucion, c.mbps, c.monitor, c.codec.clone());
+                                let video = |c: &Config| (c.segundos, c.fps, c.resolucion, c.mbps, c.monitor, c.codec.clone(), c.perfiles.clone());
                                 if video(&old) != video(&c) {
                                     shared.version.fetch_add(1, Ordering::SeqCst);
                                 }
@@ -319,7 +330,7 @@ fn write_status(shared: &Shared) {
         None
     };
     let (cfg_modo, present) = {
-        let c = shared.config.read().unwrap();
+        let c = shared.effective();
         (c.segundos == 0, c.modo_escritorio || shared.game.lock().unwrap().is_some())
     };
     let (active, nmarks) = {
@@ -393,7 +404,7 @@ fn wanted(shared: &Shared) -> Option<(clip::Source, String)> {
     if shared.paused.load(Ordering::SeqCst) {
         return None;
     }
-    let cfg = shared.config.read().unwrap();
+    let cfg = shared.effective();
     // En modo sesión solo se graba mientras haya una sesión en marcha.
     if cfg.segundos == 0 && !shared.session.lock().unwrap().active {
         return None;
@@ -415,7 +426,7 @@ fn video_loop(shared: &Shared) {
             continue;
         };
         let version = shared.version.load(Ordering::SeqCst);
-        let cfg = shared.config.read().unwrap().clone();
+        let cfg = shared.effective();
         let log_path = config::base_dir().join("ffmpeg.log");
         let errors = std::fs::File::create(log_path).map(Stdio::from).unwrap_or_else(|_| Stdio::null());
         let native = native_size(source);
@@ -748,7 +759,7 @@ fn toggle_session(shared: &Shared) {
 }
 
 fn start_session(shared: &Shared) {
-    let cfg = shared.config.read().unwrap().clone();
+    let cfg = shared.effective();
     if cfg.segundos != 0 {
         tell(&cfg, "Pon la duración en «Sesión completa» (Ajustes) para grabar sesiones", false, true);
         return;
@@ -774,7 +785,7 @@ fn stop_session(shared: &Shared) {
 /// Empieza y termina las sesiones solas: al abrir el juego y al cerrarlo.
 fn session_tick(shared: &Shared) {
     let (session_mode, auto, desktop) = {
-        let c = shared.config.read().unwrap();
+        let c = shared.effective();
         (c.segundos == 0, c.sesion_auto, c.modo_escritorio)
     };
     let present = desktop || shared.game.lock().unwrap().is_some();

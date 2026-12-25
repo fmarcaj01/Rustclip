@@ -111,3 +111,6 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 - Discord nunca se detecta como juego.
 - Pantalla completa en el reproductor: botón, doble clic o tecla F; Esc para salir.
 - El log apunta qué juego detecta y por qué termina cada captura. El informe incluye también el log anterior si se ha rotado.
+
+## v1.0.11
+- Ajustes por juego (Ajustes → Ajustes por juego): sesión completa, solo clips o no grabar, y duración del clip y calidad propias.
