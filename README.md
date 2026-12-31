@@ -45,7 +45,7 @@ Requirements: Windows 10/11 (version 1903 or later) with WebView2 (included in W
 - **Library**: clips by game and date, favorites, multi-select, a trimming editor with time ruler, track control and fullscreen (button, double-click or F).
 - **Storage**: optional folder size limit and automatic deletion of old clips; favorites are never deleted.
 - **Pause** recording at any time, and keep an ignore list of programs that are never treated as games.
-- **Sharing**: Discord-ready copy (under 10 MB) or a link. The editor's sound is played by the app itself, so screen sharing its window can pick it up.
+- **Sharing**: Discord-ready copy (under 10 MB) or a link.
 - **Languages**: English, Español, Français, Deutsch and Русский. It follows your system language by default; change it in Settings → General.
 - **Start with Windows**, normal or minimized to the tray (Settings → General).
 - Sound and on-screen notifications, light/dark theme, custom colors and recording light.
@@ -112,7 +112,7 @@ Requisitos: Windows 10/11 (versión 1903 o posterior) con WebView2 (ya viene con
 - **Biblioteca**: clips por juego y fecha, favoritos, selección múltiple, editor con recorte, regla de tiempo, control de pistas y pantalla completa (botón, doble clic o F).
 - **Espacio**: límite opcional de la carpeta y borrado automático de clips antiguos; los favoritos nunca se borran.
 - **Pausa** la grabación cuando quieras y ten una lista de programas ignorados que nunca se tratan como juegos.
-- **Compartir**: copia para Discord (menos de 10 MB) o enlace. El sonido del editor lo reproduce la propia app, para que se capte al compartir su ventana en pantalla.
+- **Compartir**: copia para Discord (menos de 10 MB) o enlace.
 - **Idiomas**: English, Español, Français, Deutsch y Русский. Por defecto usa el idioma del sistema; se cambia en Ajustes → General.
 - **Iniciar con Windows**, normal o minimizado en la bandeja (Ajustes → General).
 - Avisos con sonido y notificación, tema claro/oscuro, colores y luz de grabación personalizables.
