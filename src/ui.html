@@ -190,7 +190,6 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
       <button id="export" class="primary">Guardar copia editada</button>
       <p class="hint">El original no se toca. La copia lleva el recorte y las pistas tal como las oyes.</p>
       <button id="share">Compartir…</button>
-      <button id="extplay" title="Para compartir pantalla en Discord con sonido">Abrir en otro reproductor</button>
       <button id="reveal">Mostrar en carpeta</button>
       <button id="delete" class="danger">Borrar clip</button>
     </aside>
@@ -585,7 +584,7 @@ function pickMark(m) {
   a = Math.max(0, m - win); b = Math.min(duration, m); video.currentTime = a; paint();
   toast(T('Seleccionados {0} hasta el marcador de {1}', hms(b - a), hms(m)));
 }
-function stop() { video.pause(); video.removeAttribute('src'); video.load(); tracks.forEach(t => { t.audio.pause(); t.audio.removeAttribute('src') }); tracks = []; cur = null }
+function stop() { video.pause(); video.removeAttribute('src'); video.load(); tracks.forEach(t => { t.audio?.pause(); t.audio?.removeAttribute('src') }); tracks = []; cur = null; if (native) nativeAudio(true) }
 async function open_(name) {
   stop();
   const info = await api('info', {name});
@@ -594,7 +593,7 @@ async function open_(name) {
   marks = (clips.find(c => c.name === name)?.marcadores || []).filter(m => m >= 0 && m <= duration);
   $('#title').value = titleOf(name);
   video.src = url('video', name); video.muted = true;
-  tracks = info.tracks.map(t => ({...t, on: true, volume: 1, audio: new Audio(`${ROOT}audio/${t.index}/${encodeURIComponent(name)}`)}));
+  tracks = info.tracks.map(t => ({...t, on: true, volume: 1, audio: native ? null : new Audio(`${ROOT}audio/${t.index}/${encodeURIComponent(name)}`)}));
   $('#tracks').replaceChildren(...(tracks.length ? tracks.map(t => {
     const box = el('input', {type: 'checkbox', checked: true}), pct = el('span', {textContent: '100%'});
     const range = el('input', {type: 'range', min: 0, max: 200, value: 100});
@@ -604,8 +603,19 @@ async function open_(name) {
     return el('div', {className: 'track'}, box, el('span', {textContent: t.name}), pct, range);
   }) : [el('p', {className: 'hint', textContent: T('Este clip no tiene audio.')})]));
   show('view'); paintFav(); paintRuler(); paint();
+  if (native) nativeAudio(true); // prepara las pistas antes de darle a reproducir
 }
-function volumes() { tracks.forEach(t => t.audio.volume = t.on ? Math.min(t.volume, 1) : 0) }
+// Dentro de la aplicación suena RustClip, no la página: así Discord capta el audio al compartir la ventana.
+const native = !!window.ipc;
+let sentKey = '', sentAt = 0;
+function nativeAudio(force) {
+  const msg = {name: cur || '', playing: !!cur && !video.paused && ready(), t: video.currentTime || 0, tracks: tracks.map(t => [t.index, t.on ? t.volume : 0])};
+  const key = JSON.stringify([msg.name, msg.playing, msg.tracks]);
+  if (!force && key === sentKey && performance.now() - sentAt < 250) return;
+  sentKey = key; sentAt = performance.now();
+  window.ipc.postMessage(JSON.stringify(msg));
+}
+function volumes() { if (native) return nativeAudio(); tracks.forEach(t => t.audio.volume = t.on ? Math.min(t.volume, 1) : 0) }
 function paint() {
   const p = x => (duration ? x / duration * 100 : 0) + '%';
   $('#sel').style.left = p(a); $('#sel').style.width = p(b - a);
@@ -614,6 +624,7 @@ function paint() {
 }
 const ready = () => !video.seeking && video.readyState >= 3;
 function sync(force) {
+  if (native) return nativeAudio(force);
   for (const t of tracks) {
     if (video.paused || !ready()) { t.audio.pause(); if (video.paused || force) t.audio.currentTime = video.currentTime; continue }
     if (force || Math.abs(t.audio.currentTime - video.currentTime) > .3) t.audio.currentTime = video.currentTime;
@@ -632,7 +643,7 @@ function tick() {
 video.onplay = () => { $('#play').textContent = T('❚❚ Pausa'); sync(true) };
 video.onpause = () => { $('#play').textContent = T('▶ Reproducir'); sync() };
 video.onseeked = () => { sync(true); paint() };
-video.onwaiting = () => tracks.forEach(t => t.audio.pause());
+video.onwaiting = () => native ? nativeAudio(true) : tracks.forEach(t => t.audio.pause());
 video.onplaying = () => sync(true);
 video.onerror = () => toast(T('No se pudo leer el vídeo'));
 video.onclick = toggle; $('#play').onclick = toggle;
@@ -668,7 +679,6 @@ $('#export').onclick = async () => {
 $('#rename').onclick = async () => { const name = cur, new_name = $('#title').value; if (new_name.trim() === titleOf(name)) return toast(T('Ese ya es su nombre')); stop(); try { const r = await api('rename', {name, new_name}); toast(T('Renombrado')); await open_(r.name) } catch { await open_(name) } };
 $('#reveal').onclick = () => api('reveal', {name: cur});
 $('#share').onclick = () => shareDialog(cur);
-$('#extplay').onclick = () => { video.pause(); api('abrir', {name: cur}) };
 $('#delete').onclick = async () => { const name = cur; if (await remove(name)) { await refresh(true); show('library') } };
 $('#back').onclick = () => { show('library'); refresh() };
 $('#tab-clips').onclick = () => { favView = false; show('library'); refresh(true) };

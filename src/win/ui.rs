@@ -25,7 +25,7 @@ pub fn run() {
 }
 
 fn open() -> anyhow::Result<()> {
-    // El único mensaje de la página es pedir o quitar la pantalla completa.
+    // La página pide la pantalla completa y dice qué debe sonar (JSON).
     let event_loop = EventLoopBuilder::<bool>::with_user_event().build();
     let proxy = event_loop.create_proxy();
     let window = WindowBuilder::new()
@@ -37,11 +37,18 @@ fn open() -> anyhow::Result<()> {
     let base = url.clone();
     // Puerto fijo: así el tema y el color elegidos se recuerdan entre sesiones.
     let mut context = WebContext::new(Some(config::base_dir().join("webview")));
+    let sound = crate::player::spawn();
     let _webview = WebViewBuilder::new_with_web_context(&mut context)
         .with_navigation_handler(move |u| u.starts_with(&base))
         .with_url(&url)
         .with_ipc_handler(move |msg| {
-            let _ = proxy.send_event(msg.body() == "fullscreen");
+            if msg.body().starts_with('{') {
+                if let Ok(update) = serde_json::from_str(msg.body()) {
+                    let _ = sound.send(update);
+                }
+            } else {
+                let _ = proxy.send_event(msg.body() == "fullscreen");
+            }
         })
         .build(&window)?;
     event_loop.run(move |event, _, flow| {

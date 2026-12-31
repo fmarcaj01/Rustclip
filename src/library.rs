@@ -45,7 +45,7 @@ pub struct Track {
 }
 
 /// Nombre de fichero sin rutas: la interfaz nunca puede salir de la carpeta de clips.
-fn clip_path(cfg: &Config, name: &str) -> Result<PathBuf> {
+pub(crate) fn clip_path(cfg: &Config, name: &str) -> Result<PathBuf> {
     if name.contains(['/', '\\', ':']) || name.contains("..") || !name.ends_with(".mp4") {
         bail!("nombre no válido");
     }
@@ -523,11 +523,6 @@ fn api(action: &str, r: Request) -> Result<Response> {
         "encoders" => ok(json!({"lista": clip::encoders(), "mejor": clip::best_h264()})),
         "test_sound" => {
             crate::platform_test_sound(cfg.volumen_aviso);
-            ok(json!({}))
-        }
-        // En el reproductor del sistema: ahí Discord sí capta el sonido al compartir la ventana.
-        "abrir" => {
-            crate::platform_reveal(&clip_path(&cfg, &r.name)?, false);
             ok(json!({}))
         }
         "reveal" => {

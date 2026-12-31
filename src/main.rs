@@ -12,6 +12,7 @@ mod library;
 mod update;
 mod log;
 mod meta;
+mod player;
 #[cfg(windows)]
 mod win;
 
