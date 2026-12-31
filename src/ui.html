@@ -190,6 +190,7 @@ if(localStorage.rec)document.documentElement.style.setProperty('--rec',localStor
       <button id="export" class="primary">Guardar copia editada</button>
       <p class="hint">El original no se toca. La copia lleva el recorte y las pistas tal como las oyes.</p>
       <button id="share">Compartir…</button>
+      <button id="extplay" title="Para compartir pantalla en Discord con sonido">Abrir en otro reproductor</button>
       <button id="reveal">Mostrar en carpeta</button>
       <button id="delete" class="danger">Borrar clip</button>
     </aside>
@@ -667,6 +668,7 @@ $('#export').onclick = async () => {
 $('#rename').onclick = async () => { const name = cur, new_name = $('#title').value; if (new_name.trim() === titleOf(name)) return toast(T('Ese ya es su nombre')); stop(); try { const r = await api('rename', {name, new_name}); toast(T('Renombrado')); await open_(r.name) } catch { await open_(name) } };
 $('#reveal').onclick = () => api('reveal', {name: cur});
 $('#share').onclick = () => shareDialog(cur);
+$('#extplay').onclick = () => { video.pause(); api('abrir', {name: cur}) };
 $('#delete').onclick = async () => { const name = cur; if (await remove(name)) { await refresh(true); show('library') } };
 $('#back').onclick = () => { show('library'); refresh() };
 $('#tab-clips').onclick = () => { favView = false; show('library'); refresh(true) };

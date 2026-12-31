@@ -16,7 +16,7 @@ const NEVER: &[&str] = &[
     "explorer.exe", "steam.exe", "steamwebhelper.exe", "riotclientux.exe", "riotclientservices.exe",
     "leagueclient.exe", "leagueclientux.exe", "epicgameslauncher.exe", "wallpaper32.exe",
     "wallpaper64.exe", "rustclip.exe", "searchhost.exe", "applicationframehost.exe",
-    "textinputhost.exe", "lockapp.exe", "discord.exe", "discordptb.exe", "discordcanary.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe",
+    "textinputhost.exe", "lockapp.exe", "microsoft.media.player.exe", "discord.exe", "discordptb.exe", "discordcanary.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe",
 ];
 
 struct Window {

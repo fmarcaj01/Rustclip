@@ -117,3 +117,6 @@ El aviso en pantalla no se ve con juegos en pantalla completa exclusiva; con sin
 
 ## v1.0.12
 - Pestaña nueva «Ajustes personalizados»: lista de los juegos detectados, con nombre editable, borrado y un interruptor por juego (modo, duración, resolución, fps, audio y micrófono). Sustituye a las tarjetas «Ajustes por juego» y «Mis juegos».
+
+## v1.0.13
+- Botón «Abrir en otro reproductor» en el editor: Discord no capta el audio de la ventana de RustClip al compartir pantalla, pero sí el del reproductor del sistema.

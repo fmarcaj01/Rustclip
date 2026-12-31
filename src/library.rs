@@ -525,6 +525,11 @@ fn api(action: &str, r: Request) -> Result<Response> {
             crate::platform_test_sound(cfg.volumen_aviso);
             ok(json!({}))
         }
+        // En el reproductor del sistema: ahí Discord sí capta el sonido al compartir la ventana.
+        "abrir" => {
+            crate::platform_reveal(&clip_path(&cfg, &r.name)?, false);
+            ok(json!({}))
+        }
         "reveal" => {
             let path = if r.name.is_empty() { std::mem::take(&mut cfg.carpeta) } else { clip_path(&cfg, &r.name)? };
             crate::platform_reveal(&path, !r.name.is_empty());
